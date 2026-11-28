@@ -10,6 +10,13 @@ Entries above this line predate that and follow the old [Keep a Changelog](https
 
 ---
 
+## [1.0.0-beta.2](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/compare/v1.0.0-beta.1...v1.0.0-beta.2) (2026-11-28)
+
+
+### Features
+
+* load without RCLootCouncil, so the non-loot features keep working ([#80](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/issues/80)) ([b59accb](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/commit/b59accb69bff2667249046dbe338be4f236d202c)), closes [#56](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/issues/56)
+
 ## [1.0.0-beta.1](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/compare/v0.7.5...v1.0.0-beta.1) (2026-10-13)
 
 This is a beta. Officers: please try it in raid and report anything odd.
