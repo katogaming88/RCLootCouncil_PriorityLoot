@@ -47,26 +47,17 @@ One PR per branch, off `main`. Frozen after merge: do not push more commits to a
 
 ### Pull request titles and commit messages
 
-PRs are squash-merged, so a PR's title becomes its commit subject on `main`, and release-please reads those subjects to build the changelog and pick the next version. Start every PR title with a Conventional Commit type:
-
-| Type | Use | Effect on the next release |
-|---|---|---|
-| `feat:` | A new user-visible feature | Minor bump (`0.7.2` to `0.8.0`) |
-| `fix:` | A bug fix | Patch bump (`0.7.2` to `0.7.3`) |
-| `feat!:` or `fix!:` | A breaking change: a removed slash subcommand, an incompatible SavedVariables change, a newer RCLootCouncil major version required | Major bump (`0.7.2` to `1.0.0`) |
-| `docs:`, `chore:`, `refactor:`, `test:`, `ci:` | Everything else | None on its own |
-
-A title with no type is skipped: the change still ships in the next release, but the changelog never mentions it. Keep the subject under 72 characters with no version number in it. The body says why, not what, since the diff shows what.
+PRs are squash-merged, so a PR's title becomes its commit subject on `main`, and the release notes are the subjects since the last release. Write every title as a line a raider or officer would understand, starting with a type: `feat:` for something new, `fix:` for a bug fix, `docs:`, `chore:`, `refactor:`, `test:` or `ci:` for the rest. Keep the subject under 72 characters with no version number in it. The body says why, not what, since the diff shows what.
 
 ### Versioning
 
-No file holds a version number to bump by hand. The `.toc` line is `## Version: @project-version@`, which the packager replaces with the release's version when it builds the zip, and `Core.lua` reads the version back from the `.toc` at runtime. release-please records the last released version in `.release-please-manifest.json` and updates it itself.
+No file holds a version number to bump by hand. The `.toc` line is `## Version: @project-version@`, which the packager replaces with the release's version when it builds the zip, and `Core.lua` reads the version back from the `.toc` at runtime.
 
-### Releases and the changelog
+### Releases
 
-Once a `feat:` or `fix:` PR has merged, release-please keeps a Release PR open against `main` that drafts the next version and its `CHANGELOG.md` section from the merged PR titles. Merging the Release PR tags the merge commit `vX.Y.Z`, and release-please's workflow then starts `release.yml` on that tag, which builds the zip, creates the GitHub Release and uploads the zip to CurseForge. A tag made by a workflow can't start another workflow by itself, so release-please's workflow starts it directly.
+Releases are manual and need no PR. In the repo's Actions tab, open **Release**, click **Run workflow**, and type the version (for example `1.0.0-beta.3`). The workflow tags the tip of `main` as `vX.Y.Z`, builds the zip, creates the GitHub Release with the commit subjects since the last tag as its notes, and uploads to CurseForge. A version with a dash (`1.0.0-beta.3`) is published as a prerelease. Pushing a `v*` tag by hand does the same thing.
 
-Never edit `CHANGELOG.md` or push a tag by hand: both belong to the Release PR. The entries already in `CHANGELOG.md` from before release-please keep their old Keep a Changelog form.
+`CHANGELOG.md` is no longer updated; its entries are history up to 1.0.0-beta.2.
 
 ---
 
@@ -78,7 +69,7 @@ Before requesting review, every PR should pass:
 - [ ] `luacheck .` exits 0.
 - [ ] `bash scripts/run_tests.sh` exits 0.
 - [ ] New or changed behaviour is covered by a spec under `spec/`.
-- [ ] The PR title starts with a Conventional Commit type and reads as a changelog line a raider or officer would understand.
+- [ ] The PR title starts with a type (`feat:`, `fix:`, ...) and reads as a changelog line a raider or officer would understand.
 - [ ] README, `docs/`, or relevant inline docs updated if the change affects them.
 - [ ] The PR body says why the change is needed.
 - [ ] No em dashes or AI-flavoured filler ("ensure", "robust", "leverage", "seamless") in committed prose.
@@ -119,7 +110,7 @@ git rebase origin/main
 
 Canonical conflict resolution:
 
-- **`CHANGELOG.md` and the `.toc` version line** are never edited by hand, so neither should conflict. If one does, take `main`'s side: the Release PR owns both.
+- **The `.toc` version line** is never edited by hand, so it should not conflict. If it does, take `main`'s side.
 - After resolving, run `luacheck .` and `bash scripts/run_tests.sh` before `git rebase --continue`.
 
 If a downstream PR's purpose collapses into the upstream merge (e.g. a series of small dev-infra PRs combined into one), close the redundant PR with a comment linking to the consolidated one.
