@@ -55,7 +55,9 @@ No file holds a version number to bump by hand. The `.toc` line is `## Version: 
 
 ### Releases
 
-Releases are manual and need no PR. In the repo's Actions tab, open **Release**, click **Run workflow**, and type the version (for example `1.0.0-beta.3`). The workflow tags the tip of `main` as `vX.Y.Z`, builds the zip, creates the GitHub Release with the commit subjects since the last tag as its notes, and uploads to CurseForge. A version with a dash (`1.0.0-beta.3`) is published as a prerelease. Pushing a `v*` tag by hand does the same thing.
+Releases are automatic and need no PR. Every merge to `main` that changes addon files (`Core.lua`, `Modules/`, `Data/`, `Libs/` or the `.toc`) releases the next beta: the workflow tags `main` as `v1.0.0-beta.N` (N is one more than the highest existing tag), builds the zip, creates the GitHub Release with the commit subjects since the last tag as its notes, and uploads to CurseForge. Merges that only touch docs, specs or CI do not release.
+
+For a version outside the beta series (the final `1.0.0`, for example), go to Actions > Release > Run workflow and type it. To change the beta series, edit `BETA_SERIES` at the top of `.github/workflows/release.yml`.
 
 `CHANGELOG.md` is no longer updated; its entries are history up to 1.0.0-beta.3.
 
