@@ -2,8 +2,15 @@
 -- Registers RCLootCouncil_PriorityLoot as a sub-module of RCLootCouncil,
 -- following the same pattern as RCLootCouncil_wowaudit.
 
-local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
-local RCPLAddon = addon:NewModule("RCLootCouncil_PriorityLoot", "AceTimer-3.0", "AceComm-3.0", "AceEvent-3.0")
+-- RCLootCouncil is an optional dependency: a sub-module of it when present,
+-- a standalone addon when not. RCPLAddon.rc is nil in standalone mode, and
+-- the loot modules (which need RC) skip loading themselves.
+local AceAddon = LibStub("AceAddon-3.0")
+local addon = AceAddon:GetAddon("RCLootCouncil", true)
+local NAME = "RCLootCouncil_PriorityLoot"
+local RCPLAddon = addon and addon:NewModule(NAME, "AceTimer-3.0", "AceComm-3.0", "AceEvent-3.0")
+    or AceAddon:NewAddon(NAME, "AceTimer-3.0", "AceComm-3.0", "AceEvent-3.0")
+RCPLAddon.rc = addon
 -- RCLootCouncil sets defaultModuleState=false for sub-modules; opt back in so OnEnable fires.
 RCPLAddon:SetEnabledState(true)
 
@@ -78,8 +85,10 @@ end
 function RCPLAddon:OnEnable()
     Log.debug("OnEnable fired, scheduling BroadcastVersion in 5s")
     self:ScheduleTimer("BroadcastVersion", 5)
-    self:RegisterMessage("RCMLAwardSuccess", "OnAwardSuccess")
-    Log.debug("Registered RCMLAwardSuccess hook for award tracking")
+    if addon then
+        self:RegisterMessage("RCMLAwardSuccess", "OnAwardSuccess")
+        Log.debug("Registered RCMLAwardSuccess hook for award tracking")
+    end
 end
 
 function RCPLAddon:OnAwardSuccess(_, session, winner, status, link, responseText)

@@ -24,7 +24,7 @@ A World of Warcraft addon (patch **12.1.5 – Midnight**) that integrates with [
 
 | Dependency | Notes |
 |---|---|
-| [RCLootCouncil](https://www.curseforge.com/wow/addons/rclootcouncil) | Required. Loaded before this addon via `.toc` dependency. |
+| [RCLootCouncil](https://www.curseforge.com/wow/addons/rclootcouncil) | Required for the loot features. Optional dependency: without it, the rest of the addon still loads. |
 | WoW patch 12.0.7+ | Interface version `120007`. |
 | WGA Raid Hub officer dashboard | **Required for officers.** The Priority tab's **Generate** button produces the Base64 import string live from the guild's roster/BiS/priority data. Raiders who never run `/rcpl import` do not need access to it. |
 

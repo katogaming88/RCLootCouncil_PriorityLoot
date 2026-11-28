@@ -16,7 +16,7 @@ local LINE_H     = 20   -- px per line for GameFontNormal
 local CONTENT_W  = 500  -- inner text width (frame 560 - margins)
 local PAD        = 4
 
-local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
+local addon = RCLootCouncil_PriorityLoot.rc -- nil without RCLootCouncil
 
 local frame
 
@@ -27,7 +27,7 @@ local frame
 -- council roster resync), so this is read fresh every time the window
 -- (re)populates rather than once at open.
 local function IsPrivileged()
-    return addon.isCouncil or addon.isMasterLooter
+    return addon ~= nil and (addon.isCouncil or addon.isMasterLooter)
 end
 
 -- Populate is forward-declared so the GET_ITEM_INFO_RECEIVED handler (wired
@@ -245,7 +245,7 @@ function Populate()
             -- viewer never matches on someone else's name at all: that would
             -- let a search box double as "which items is X ranked on",
             -- leaking exactly the comparative info this gate exists to hide.
-            local myName = not privileged and addon.Utils:UnitName("player") or nil
+            local myName = not privileged and (addon and addon.Utils:UnitName("player") or UnitName("player")) or nil
             local itemNames, matchedIDs, myRank = {}, {}, {}
             for _, idStr in ipairs(sortedIDs) do
                 local tracks = priority[idStr]

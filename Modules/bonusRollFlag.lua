@@ -8,7 +8,8 @@
 -- why RCLootCouncil's own addon.nonTradeables is already scoped correctly
 -- ("since the last ENCOUNTER_END") with no extra bookkeeping needed here.
 
-local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
+local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil", true)
+if not addon then return end -- loot feature: needs RCLootCouncil
 local RCVotingFrame = addon:GetModule("RCVotingFrame")
 local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
 local RCPLBonusRollFlag = RCPLAddon:NewModule("RCPLBonusRollFlag", "AceHook-3.0", "AceTimer-3.0")

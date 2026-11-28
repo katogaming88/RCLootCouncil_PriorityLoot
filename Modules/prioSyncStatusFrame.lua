@@ -107,8 +107,7 @@ local function Build()
     local pushAllBtn = RCPL_CreateStyledButton(frame, 110, 22, "Force Push All")
     pushAllBtn:SetPoint("LEFT", checkBtn, "RIGHT", 8, 0)
     pushAllBtn:SetScript("OnClick", function()
-        local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
-        local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
+        local RCPLAddon = RCLootCouncil_PriorityLoot
         local sync = RCPLAddon:GetModule("RCPLPrioSync", true)
         if sync then sync:ForcePushAll(NonMatchingNames()) end
     end)
@@ -120,8 +119,7 @@ local function Build()
 end
 
 local function PushRow(name)
-    local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
-    local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
+    local RCPLAddon = RCLootCouncil_PriorityLoot
     local sync = RCPLAddon:GetModule("RCPLPrioSync", true)
     if sync then sync:ForcePush(name) end
 end
@@ -237,8 +235,7 @@ end
 -- Shared by the Check Group button and /rcpl status so both paths report the
 -- same failure message rather than the slash command duplicating the guard.
 function RCPL_StartSyncStatusCheck()
-    local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
-    local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
+    local RCPLAddon = RCLootCouncil_PriorityLoot
     local sync = RCPLAddon:GetModule("RCPLPrioSync", true)
     if not sync then
         print("|cFFFF4444[RCPL]|r Sync module not loaded.")
