@@ -21,7 +21,7 @@ local linePool = {}
 
 local function GetOrCreateLine(i)
     if not linePool[i] then
-        local fs = panel.content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local fs = panel.content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         fs:SetJustifyH("LEFT")
         fs:SetWidth(CONTENT_W - PAD * 2)
         linePool[i] = fs
@@ -39,29 +39,38 @@ local function ColorHex(color)
 end
 
 local function Build()
-    panel = CreateFrame("Frame", "RCPLVotingPriorityPanel", RCVotingFrame.frame, "BackdropTemplate")
+    -- Same look as the voting window (Modules/voteWindow.lua): dark slate
+    -- background, thin outline, a header strip with the blue accent line.
+    local S = RCPL_VoteStyle
+    local C = S.C
+    panel = CreateFrame("Frame", "RCPLVotingPriorityPanel", RCVotingFrame.frame)
     panel:SetSize(CONTENT_W + 20, 340)
     panel:SetPoint("TOPLEFT", RCVotingFrame.frame, "TOPRIGHT", 8, 0)
-    -- Same tooltip-style skin as the Options/Priority Preview/Season Awards/
-    -- Version Checker windows (Modules/frameStyle.lua) -- reads much more
-    -- clearly against the raid/voting UI behind it than the old tiled stone
-    -- DialogBox skin, which washed out at this panel's small size.
-    RCPL_ApplyPanelBackdrop(panel)
+    S.Solid(panel, C.canvas):SetAllPoints()
+    S.Outline(panel, C.line)
     panel:SetFrameStrata(RCVotingFrame.frame:GetFrameStrata())
     panel:Hide()
 
-    RCPL_CreateHeaderStrip(panel, 42)
-    local titleText = RCPL_CreateStyledTitle(panel, "Full Priority Order")
-    panel.title = titleText
+    local header = S.Solid(panel, C.surface, "ARTWORK")
+    header:SetPoint("TOPLEFT", 1, -1); header:SetPoint("TOPRIGHT", -1, -1); header:SetHeight(32)
+    local accent = S.Solid(panel, C.blue, "OVERLAY")
+    accent:SetPoint("TOPLEFT", header, "BOTTOMLEFT"); accent:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT"); accent:SetHeight(1)
+
+    local titleText = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    titleText:SetPoint("LEFT", header, "LEFT", 12, 0)
+    titleText:SetText("Full Priority Order")
+    titleText:SetTextColor(unpack(C.text))
 
     local itemText = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    itemText:SetPoint("TOP", titleText, "BOTTOM", 0, -4)
-    itemText:SetWidth(CONTENT_W)
+    itemText:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 12, -8)
+    itemText:SetWidth(CONTENT_W - 4)
+    itemText:SetJustifyH("LEFT")
     panel.itemText = itemText
 
     local scrollFrame = CreateFrame("ScrollFrame", "RCPLVotingPriorityPanelScroll", panel, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -54)
-    scrollFrame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -28, 10)
+    scrollFrame:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -58)
+    scrollFrame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -24, 10)
+    S.StyleScrollBar(scrollFrame)
     scrollFrame:EnableMouseWheel(true)
     scrollFrame:SetScript("OnMouseWheel", function(self, delta)
         local cur = self:GetVerticalScroll()
@@ -95,7 +104,7 @@ local function Refresh()
     end
 
     local itemName = C_Item.GetItemInfo(entry.itemID)
-    panel.itemText:SetText(itemName and ("|cFFffd200" .. itemName .. "|r") or ("Item #" .. entry.itemID))
+    panel.itemText:SetText(itemName and ("|cFFe6ebf2" .. itemName .. "|r") or ("Item #" .. entry.itemID))
 
     local itemPriority = type(RCPL_DB) == "table" and type(RCPL_DB.priority) == "table"
         and RCPL_DB.priority[tostring(entry.itemID)]
@@ -134,12 +143,12 @@ local function Refresh()
                 any = true
                 local label = RCPL_Data_TrackLabel(trackKey) or trackKey
                 if trackKey == dropTrack then
-                    -- Gold instead of the plain grey heading color so the
+                    -- Blue accent instead of the muted heading color so the
                     -- track that actually matters for this drop pops out
                     -- immediately instead of reading as just another list.
-                    add("|cFFFFD100" .. label .. " (this drop):|r")
+                    add("|cFF5b9cf5" .. label .. " (this drop):|r")
                 else
-                    add("|cFFCCCCCC" .. label .. ":|r")
+                    add("|cFF8c99ab" .. label .. ":|r")
                 end
                 for rank, playerName in ipairs(list) do
                     local hex = ColorHex(RCPL_Data_RankColor(rank))
