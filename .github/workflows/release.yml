@@ -15,14 +15,41 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 # One release at a time.
 concurrency: release
 
 jobs:
+  # A merge to main only tags and then starts the build below as a
+  # workflow_dispatch. The packager refuses to upload from a plain push whose
+  # HEAD already has a tag ("Found future tag"), and a step cannot change the
+  # event name it sees, so the build has to run as its own dispatched run.
+  tag:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[release ') }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag the release and start the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          # Squash merges put the PR title on the first line.
+          VERSION=$(echo "$COMMIT_MESSAGE" | head -n1 | grep -oE '\[release [0-9][^]]*\]' | head -n1 | sed 's/^\[release //; s/\]$//')
+          case "$VERSION" in
+            [0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::No valid [release X.Y.Z] in the PR title (got '$VERSION')"; exit 1 ;;
+          esac
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "v${VERSION}"
+          git push origin "v${VERSION}"
+          gh workflow run release.yml --repo "${{ github.repository }}" --ref "v${VERSION}" -f version="${VERSION}"
+
   release:
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release ') }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -152,10 +179,5 @@ jobs:
       - name: Package and release to CurseForge
         uses: BigWigsMods/packager@v2
         env:
-          # The packager skips branch pushes whose HEAD already has a tag
-          # ("Found future tag"), expecting the tag push to build instead.
-          # Our tag is made by this same run, so tell it this is not a plain
-          # branch push. This is why v1.0.0-beta.4 never reached CurseForge.
-          GITHUB_EVENT_NAME: workflow_dispatch
           CF_API_KEY: ${{ secrets.CF_API_TOKEN }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
