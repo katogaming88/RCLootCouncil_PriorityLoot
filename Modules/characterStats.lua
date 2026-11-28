@@ -9,6 +9,10 @@
 -- -- Season config: the one place to edit for a new season ---------------------
 -- Crest currency ids match season_crests.currency_id on the site
 -- (WGA-Raid-Hub migration 20261114230843, season MID2).
+-- The season's code, matching the site's seasons table. Bonus roll history is
+-- kept for this season only (Modules/bonusRollHistory.lua).
+RCPL_SEASON = "MID2"
+
 local CRESTS = {
     { track = "Adventurer", currencyID = 3442 },
     { track = "Veteran",    currencyID = 3443 },
