@@ -57,6 +57,7 @@ if CreateFrame then
             pending = nil
             local store = RCPL_CharStore()
             store.bonusRolls = RCPL_Bonus_Append(store.bonusRolls, RCPL_SEASON, entry)
+            if RCPL_Share_Touch then RCPL_Share_Touch() end
         end
     end)
 end

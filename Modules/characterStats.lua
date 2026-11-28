@@ -68,7 +68,9 @@ end
 
 local function Save(field, value)
     if value == nil then return end
-    RCPL_Stats_SetIfChanged(RCPL_CharStore(), field, value, time())
+    if RCPL_Stats_SetIfChanged(RCPL_CharStore(), field, value, time()) then
+        if RCPL_Share_Touch then RCPL_Share_Touch() end
+    end
 end
 
 local function ScanCrests()
