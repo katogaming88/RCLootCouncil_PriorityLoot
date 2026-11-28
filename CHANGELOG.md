@@ -10,6 +10,13 @@ Entries above this line predate that and follow the old [Keep a Changelog](https
 
 ---
 
+## [1.0.0-beta.3](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/compare/v1.0.0-beta.2...v1.0.0-beta.3) (2026-11-28)
+
+
+### Features
+
+* record each character's Great Vault ([#82](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/issues/82)) ([d21983c](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/commit/d21983c7ee8b6d628b164a54867bbeb58c27490c)), closes [#57](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/issues/57)
+
 ## [1.0.0-beta.2](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/compare/v1.0.0-beta.1...v1.0.0-beta.2) (2026-11-28)
 
 
