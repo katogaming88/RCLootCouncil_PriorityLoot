@@ -55,9 +55,13 @@ No file holds a version number to bump by hand. The `.toc` line is `## Version: 
 
 ### Releases
 
-Releases are automatic and need no PR. Every merge to `main` that changes addon files (`Core.lua`, `Modules/`, `Data/`, `Libs/` or the `.toc`) releases the next beta: the workflow tags `main` as `v1.0.0-beta.N` (N is one more than the highest existing tag), builds the zip, creates the GitHub Release with the commit subjects since the last tag as its notes, and uploads to CurseForge. Merges that only touch docs, specs or CI do not release.
+Releases are decided by the PR title and need no release PR. To release when a PR merges, put the version in the title:
 
-For a version outside the beta series (the final `1.0.0`, for example), go to Actions > Release > Run workflow and type it. To change the beta series, edit `BETA_SERIES` at the top of `.github/workflows/release.yml`.
+    feat: record each character's Great Vault [release 1.0.0-beta.4]
+
+On merge to `main`, the workflow tags `main` as `v1.0.0-beta.4`, builds the zip, creates the GitHub Release with the commit subjects since the last tag as its notes, and uploads to CurseForge. A version with a dash is published as a prerelease. A title without `[release X.Y.Z]` releases nothing, so docs and CI PRs just leave it out. The version must be higher than the last tag; the workflow does not check this, so look at the latest release first.
+
+Fallback: Actions > Release > Run workflow with a version.
 
 `CHANGELOG.md` is no longer updated; its entries are history up to 1.0.0-beta.3.
 

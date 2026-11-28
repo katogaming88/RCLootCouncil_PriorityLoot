@@ -1,17 +1,12 @@
 name: Release
 
 on:
-  # Every merge to main that changes addon files releases the next beta.
+  # A merge to main whose PR title contains "[release X.Y.Z]" releases that
+  # version, e.g. "feat: Great Vault [release 1.0.0-beta.4]". No tag in the
+  # title, no release.
   push:
     branches: [main]
-    paths:
-      - 'Core.lua'
-      - 'Modules/**'
-      - 'Data/**'
-      - 'Libs/**'
-      - '*.toc'
-  # Manual override: Actions > Release > Run workflow with an explicit version
-  # (for the final 1.0.0 and anything outside the beta series).
+  # Fallback: Actions > Release > Run workflow with an explicit version.
   workflow_dispatch:
     inputs:
       version:
@@ -21,17 +16,13 @@ on:
 permissions:
   contents: write
 
-# One release at a time, so two quick merges can't pick the same number.
+# One release at a time.
 concurrency: release
-
-env:
-  # Merges to main release BETA_SERIES.N, N counting up from the highest
-  # existing tag. Change this when the series changes.
-  BETA_SERIES: 1.0.0-beta
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release ') }}
 
     steps:
       - uses: actions/checkout@v4
@@ -41,15 +32,16 @@ jobs:
       - name: Tag the release
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           VERSION="$INPUT_VERSION"
           if [ -z "$VERSION" ]; then
-            LAST=$(git tag --list "v${BETA_SERIES}.*" | sed "s/.*${BETA_SERIES}\.//" | sort -n | tail -1)
-            VERSION="${BETA_SERIES}.$(( ${LAST:-0} + 1 ))"
+            # Squash merges put the PR title on the first line.
+            VERSION=$(echo "$COMMIT_MESSAGE" | head -n1 | grep -oE '\[release [0-9][^]]*\]' | head -n1 | sed 's/^\[release //; s/\]$//')
           fi
           case "$VERSION" in
             [0-9]*.[0-9]*.[0-9]*) ;;
-            *) echo "::error::Version must look like 1.0.0 or 1.0.0-beta.3"; exit 1 ;;
+            *) echo "::error::No valid [release X.Y.Z] in the PR title (got '$VERSION')"; exit 1 ;;
           esac
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -68,7 +60,7 @@ jobs:
       - name: Build release notes from commits since the last tag
         run: |
           PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
-          git log ${PREV:+$PREV..}HEAD --no-merges --pretty='- %s' > release_notes.md
+          git log ${PREV:+$PREV..}HEAD --no-merges --pretty='- %s' | sed 's/ \[release [^]]*\]//' > release_notes.md
           cat release_notes.md
 
       - name: Build addon zip

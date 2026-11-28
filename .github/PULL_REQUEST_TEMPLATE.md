@@ -21,7 +21,7 @@
 - [ ] `luacheck .` exits 0
 - [ ] `bash scripts/run_tests.sh` exits 0
 - [ ] New / changed behaviour is covered by a spec under `spec/` (or N/A explained above)
-- [ ] CHANGELOG entry added under `## [Unreleased]`
+- [ ] PR title ends with `[release X.Y.Z]` if this should release (next version after the latest tag)
 - [ ] Version bump in `.toc` if behaviour ships
 - [ ] README / `docs/` updated if affected
 - [ ] No em dashes or AI-flavoured filler in committed prose
