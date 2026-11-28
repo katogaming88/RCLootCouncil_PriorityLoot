@@ -20,8 +20,8 @@ local frame
 -- and get refused. Re-evaluated on every open (Layout() below), not cached,
 -- since leadership/council status can change mid-session.
 local function CanImport()
-    local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
-    if addon.isCouncil or addon.isMasterLooter then return true end
+    local addon = RCLootCouncil_PriorityLoot.rc
+    if addon and (addon.isCouncil or addon.isMasterLooter) then return true end
     local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
     local sync = RCPLAddon:GetModule("RCPLPrioSync", true)
     return sync ~= nil and sync:IsLocalPlayerLeader()
@@ -33,8 +33,7 @@ local ACTIONS = {
         visible = CanImport },
     { label = "Broadcast", desc = "(re-)send your priority data to the raid/party",
         action = function()
-            local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
-            local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
+            local RCPLAddon = RCLootCouncil_PriorityLoot
             local sync = RCPLAddon:GetModule("RCPLPrioSync", true)
             if sync then
                 sync:Broadcast("manual")
@@ -44,8 +43,7 @@ local ACTIONS = {
         end },
     { label = "Sync", desc = "ask the raid/party to (re-)send priority data to you",
         action = function()
-            local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
-            local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
+            local RCPLAddon = RCLootCouncil_PriorityLoot
             local sync = RCPLAddon:GetModule("RCPLPrioSync", true)
             if sync then
                 sync:RequestSync()
@@ -65,8 +63,7 @@ local ACTIONS = {
     { label = "Check Group Now", desc = "open the version checker and immediately poll your raid/party",
         action = function()
             RCPL_ShowVersionCheckFrame()
-            local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
-            local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
+            local RCPLAddon = RCLootCouncil_PriorityLoot
             RCPLAddon:StartVersionCheck()
         end },
     { label = "Voting Window", desc = "cycle: replace RCLootCouncil's, show alongside it, or off",

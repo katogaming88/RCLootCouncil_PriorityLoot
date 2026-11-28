@@ -88,16 +88,14 @@ local function Build()
     local guildBtn = RCPL_CreateStyledButton(frame, 80, 22, "Guild")
     guildBtn:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 14, 12)
     guildBtn:SetScript("OnClick", function()
-        local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
-        local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
+        local RCPLAddon = RCLootCouncil_PriorityLoot
         RCPLAddon:StartVersionCheck("guild")
     end)
 
     local groupBtn = RCPL_CreateStyledButton(frame, 80, 22, "Group")
     groupBtn:SetPoint("LEFT", guildBtn, "RIGHT", 8, 0)
     groupBtn:SetScript("OnClick", function()
-        local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
-        local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
+        local RCPLAddon = RCLootCouncil_PriorityLoot
         RCPLAddon:StartVersionCheck()
     end)
 
@@ -220,8 +218,7 @@ function RCPL_ShowVersionCheckFrame()
         frame:Hide()
         return
     end
-    local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
-    local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
+    local RCPLAddon = RCLootCouncil_PriorityLoot
     RCPL_VersionCheck_Reset(UnitName("player"), RCPLAddon:GetVersion())
     frame:Show()
     Redraw()

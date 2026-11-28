@@ -12,8 +12,7 @@
 --      the minimap icon's shown/hidden state -- registering here doesn't
 --      require or affect the LibDBIcon button at all.
 
-local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
-local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
+local RCPLAddon = RCLootCouncil_PriorityLoot
 
 local ICON = "Interface\\Icons\\INV_Misc_ScrollUnrolled03D"
 

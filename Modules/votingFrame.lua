@@ -2,7 +2,8 @@
 -- Injects a "Priority" column into the RCLootCouncil voting frame,
 -- positioned immediately before the wowaudit Wishlist column.
 
-local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
+local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil", true)
+if not addon then return end -- loot feature: needs RCLootCouncil
 local RCVotingFrame = addon:GetModule("RCVotingFrame")
 local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
 local RCPLVotingFrame = RCPLAddon:NewModule("RCPLVotingFrame", "AceHook-3.0", "AceTimer-3.0", "AceEvent-3.0")

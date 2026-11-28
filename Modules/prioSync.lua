@@ -11,7 +11,8 @@
 -- rather than raw AceComm, the same way RCLootCouncil_wowaudit's
 -- Modules/shareData.lua shares its own wishlist data.
 
-local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil")
+local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil", true)
+if not addon then return end -- loot feature: needs RCLootCouncil
 local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
 local RCPLSync = RCPLAddon:NewModule("RCPLPrioSync", "AceEvent-3.0", "AceTimer-3.0")
 RCPLSync:SetEnabledState(true)
