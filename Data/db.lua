@@ -144,7 +144,8 @@ end
 -- dataset rather than each import discarding the other's data. `/rcpl
 -- reset` (RCPL_Data_ResetData) remains the explicit way to start fresh.
 --
--- A "sync" payload is different: Broadcast() (Modules/prioSync.lua) always
+-- A "sync" payload (or a "bridge" one, from the Sync app's data addon, which
+-- is the whole export) is different: Broadcast() (Modules/prioSync.lua) always
 -- rebuilds it from the *sender's entire current* RCPL_DB.players/priority,
 -- never a partial slice, so it's the sender's complete, authoritative
 -- state -- applying it as a full replace (not a merge) is correct so a
@@ -159,7 +160,7 @@ function RCPL_Data_SaveImportedData(decoded, source)
     if type(RCPL_DB) ~= "table" then RCPL_DB = {} end
     source = source or "local"
 
-    if source == "sync" or type(RCPL_DB.players) ~= "table" or type(RCPL_DB.priority) ~= "table" then
+    if source == "sync" or source == "bridge" or type(RCPL_DB.players) ~= "table" or type(RCPL_DB.priority) ~= "table" then
         RCPL_DB.players      = {}
         RCPL_DB.priority     = {}
         RCPL_DB.awarded      = {}
