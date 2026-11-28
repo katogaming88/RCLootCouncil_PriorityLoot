@@ -45,8 +45,14 @@ jobs:
           esac
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag "v${VERSION}"
-          git push origin "v${VERSION}"
+          if git rev-parse -q --verify "refs/tags/v${VERSION}" > /dev/null; then
+            # Re-running a release whose tag already exists (for example one
+            # that failed to reach CurseForge): build that tag, don't retag.
+            git checkout -q "v${VERSION}"
+          else
+            git tag "v${VERSION}"
+            git push origin "v${VERSION}"
+          fi
           echo "TAG_NAME=v${VERSION}" >> "$GITHUB_ENV"
 
       - name: Extract version from tag
@@ -146,5 +152,10 @@ jobs:
       - name: Package and release to CurseForge
         uses: BigWigsMods/packager@v2
         env:
+          # The packager skips branch pushes whose HEAD already has a tag
+          # ("Found future tag"), expecting the tag push to build instead.
+          # Our tag is made by this same run, so tell it this is not a plain
+          # branch push. This is why v1.0.0-beta.4 never reached CurseForge.
+          GITHUB_EVENT_NAME: workflow_dispatch
           CF_API_KEY: ${{ secrets.CF_API_TOKEN }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
