@@ -37,4 +37,5 @@ Modules\awardsFrame.lua
 Modules\versionCheckFrame.lua
 Modules\optionsFrame.lua
 Modules\greatVault.lua
+Modules\characterStats.lua
 Modules\minimapButton.lua
