@@ -3,7 +3,7 @@
 ## Notes: Displays BiS loot priority data in the RCLootCouncil voting and loot frames.
 ## Author:
 ## Version: @project-version@
-## OptionalDeps: RCLootCouncil
+## OptionalDeps: RCLootCouncil, WGA_RaidHub_Data
 ## SavedVariables: RCPL_DB
 ## IconTexture: Interface\Icons\INV_Misc_ScrollUnrolled03D
 ## AddonCompartmentFunc: RCPL_OnAddonCompartmentClick
@@ -38,4 +38,5 @@ Modules\versionCheckFrame.lua
 Modules\optionsFrame.lua
 Modules\greatVault.lua
 Modules\characterStats.lua
+Modules\dataImport.lua
 Modules\minimapButton.lua

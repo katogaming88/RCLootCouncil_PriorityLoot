@@ -77,7 +77,7 @@ globals = {
 
     -- Public functions surfaced as globals (called from Core.lua slash handler
     -- and from each other across module boundaries)
-    "RCPL_Vault_Snapshot", "RCPL_Vault_MarkPicked", "RCPL_CharStore",
+    "RCPL_Vault_Snapshot", "RCPL_Vault_MarkPicked", "RCPL_CharStore", "RCPL_DataImport_Run",
     "RCPL_Stats_SetIfChanged", "RCPL_Stats_ReadCrests", "RCPL_Stats_CountSparks",
     "RCPL_Data_SaveImportedData",
     "RCPL_Data_GetPlayerPriority",
