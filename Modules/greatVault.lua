@@ -97,6 +97,7 @@ local function Scan()
     if type(RCPL_DB) ~= "table" or not C_WeeklyRewards then return end
     local store = RCPL_CharStore()
     store.vault = RCPL_Vault_Snapshot(store.vault, C_WeeklyRewards.GetActivities(), Env())
+    if RCPL_Share_Touch then RCPL_Share_Touch() end
 end
 
 if CreateFrame and C_WeeklyRewards then
@@ -107,6 +108,7 @@ if CreateFrame and C_WeeklyRewards then
         if event == "PLAYER_LOGIN" then
             hooksecurefunc(C_WeeklyRewards, "ClaimReward", function(itemDBID)
                 RCPL_Vault_MarkPicked(RCPL_CharStore().vault, itemDBID)
+                if RCPL_Share_Touch then RCPL_Share_Touch() end
             end)
         end
         Scan()

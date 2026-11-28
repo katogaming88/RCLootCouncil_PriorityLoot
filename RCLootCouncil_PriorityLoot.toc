@@ -17,6 +17,8 @@ Libs\AceAddon-3.0\AceAddon-3.0.xml
 Libs\AceEvent-3.0\AceEvent-3.0.xml
 Libs\AceTimer-3.0\AceTimer-3.0.xml
 Libs\AceComm-3.0\AceComm-3.0.xml
+Libs\AceSerializer-3.0\AceSerializer-3.0.xml
+Libs\LibDeflate\LibDeflate.lua
 Libs\LibJSON.lua
 Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
@@ -40,4 +42,5 @@ Modules\greatVault.lua
 Modules\characterStats.lua
 Modules\bonusRollHistory.lua
 Modules\dataImport.lua
+Modules\characterShare.lua
 Modules\minimapButton.lua
