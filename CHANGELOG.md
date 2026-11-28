@@ -3,10 +3,17 @@
 All notable changes to RCLootCouncil_PriorityLoot will be documented here.
 
 Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-This file is no longer updated: it stops at 1.0.0-beta.2. Release notes now come
+This file is no longer updated: it stops at 1.0.0-beta.3. Release notes now come
 from the PR titles since the previous release (see the GitHub Releases page).
 
 ---
+
+## [1.0.0-beta.3](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/compare/v1.0.0-beta.2...v1.0.0-beta.3) (2026-11-28)
+
+
+### Features
+
+* record each character's Great Vault ([#82](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/issues/82)) ([d21983c](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/commit/d21983c7ee8b6d628b164a54867bbeb58c27490c)), closes [#57](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/issues/57)
 
 ## [1.0.0-beta.2](https://github.com/katogaming88/RCLootCouncil_PriorityLoot/compare/v1.0.0-beta.1...v1.0.0-beta.2) (2026-11-28)
 

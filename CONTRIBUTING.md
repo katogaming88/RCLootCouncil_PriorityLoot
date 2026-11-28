@@ -57,7 +57,7 @@ No file holds a version number to bump by hand. The `.toc` line is `## Version: 
 
 Releases are manual and need no PR. In the repo's Actions tab, open **Release**, click **Run workflow**, and type the version (for example `1.0.0-beta.3`). The workflow tags the tip of `main` as `vX.Y.Z`, builds the zip, creates the GitHub Release with the commit subjects since the last tag as its notes, and uploads to CurseForge. A version with a dash (`1.0.0-beta.3`) is published as a prerelease. Pushing a `v*` tag by hand does the same thing.
 
-`CHANGELOG.md` is no longer updated; its entries are history up to 1.0.0-beta.2.
+`CHANGELOG.md` is no longer updated; its entries are history up to 1.0.0-beta.3.
 
 ---
 
