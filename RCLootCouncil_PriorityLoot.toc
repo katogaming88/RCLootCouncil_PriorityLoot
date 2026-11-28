@@ -38,5 +38,6 @@ Modules\versionCheckFrame.lua
 Modules\optionsFrame.lua
 Modules\greatVault.lua
 Modules\characterStats.lua
+Modules\bonusRollHistory.lua
 Modules\dataImport.lua
 Modules\minimapButton.lua

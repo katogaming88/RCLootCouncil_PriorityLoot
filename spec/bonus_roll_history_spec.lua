@@ -1,0 +1,25 @@
+require "spec.wow_mocks"
+dofile("Modules/bonusRollHistory.lua")
+
+describe("bonus roll history", function()
+    it("starts a record for the season and appends rolls", function()
+        local rec = RCPL_Bonus_Append(nil, "MID2", { boss = "A" })
+        rec = RCPL_Bonus_Append(rec, "MID2", { boss = "B" })
+        assert.equals("MID2", rec.season)
+        assert.equals(2, #rec.rolls)
+        assert.equals("B", rec.rolls[2].boss)
+    end)
+
+    it("drops rolls from an older season", function()
+        local rec = RCPL_Bonus_Append(nil, "MID1", { boss = "Old" })
+        rec = RCPL_Bonus_Append(rec, "MID2", { boss = "New" })
+        assert.equals("MID2", rec.season)
+        assert.equals(1, #rec.rolls)
+        assert.equals("New", rec.rolls[1].boss)
+    end)
+
+    it("replaces a malformed record", function()
+        local rec = RCPL_Bonus_Append({ season = "MID2" }, "MID2", { boss = "A" })
+        assert.equals(1, #rec.rolls)
+    end)
+end)
