@@ -60,6 +60,7 @@ read_globals = {
     "StaticPopup_Show", "C_UI", "ReloadUI",
     "C_AddOns", "IsAddOnLoaded", "GetAddOnMetadata",
     "GetNumGuildMembers", "GetGuildRosterInfo",
+    "C_WeeklyRewards", "C_DateAndTime", "C_Item", "hooksecurefunc", "GetNormalizedRealmName",
     "IsAltKeyDown", "GameFontHighlightSmall", "IsModifiedClick", "HandleModifiedItemClick",
 }
 
@@ -76,6 +77,7 @@ globals = {
 
     -- Public functions surfaced as globals (called from Core.lua slash handler
     -- and from each other across module boundaries)
+    "RCPL_Vault_Snapshot", "RCPL_Vault_MarkPicked",
     "RCPL_Data_SaveImportedData",
     "RCPL_Data_GetPlayerPriority",
     "RCPL_Data_ResetData",

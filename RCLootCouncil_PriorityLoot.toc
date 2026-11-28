@@ -36,4 +36,5 @@ Modules\prioPreviewFrame.lua
 Modules\awardsFrame.lua
 Modules\versionCheckFrame.lua
 Modules\optionsFrame.lua
+Modules\greatVault.lua
 Modules\minimapButton.lua
