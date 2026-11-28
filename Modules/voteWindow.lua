@@ -128,6 +128,33 @@ local function Button(parent, w, h, label, primary)
     return b
 end
 
+-- Flat scroll bar to match the window: no arrow buttons, a thin track and a
+-- muted thumb, in place of WoW's stone-and-gold one.
+local function StyleScrollBar(scroll)
+    local bar = scroll.ScrollBar
+    if not bar then return end
+    for _, b in ipairs({ bar.ScrollUpButton, bar.ScrollDownButton }) do
+        b:SetAlpha(0)
+        b:EnableMouse(false)
+    end
+    bar:ClearAllPoints()
+    bar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 14, 0)
+    bar:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 14, 0)
+    bar:SetWidth(6)
+    local track = Solid(bar, C.line)
+    track:SetAllPoints()
+    local thumb = bar:GetThumbTexture()
+    if thumb then
+        thumb:SetColorTexture(unpack(C.muted))
+        thumb:SetSize(6, 40)
+    end
+end
+
+-- The Full Priority Order panel (Modules/votingPriorityPanel.lua) draws with
+-- the same palette and helpers; it reads this when it is built, which is
+-- after this file has loaded.
+RCPL_VoteStyle = { C = C, Solid = Solid, Outline = Outline, StyleScrollBar = StyleScrollBar }
+
 local function Tooltip(owner, title, lines)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:AddLine(title)
@@ -393,6 +420,7 @@ local function Build()
     local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 1, -156)
     scroll:SetPoint("BOTTOMRIGHT", -24, 8)
+    StyleScrollBar(scroll)
     frame.content = CreateFrame("Frame", nil, scroll)
     frame.content:SetSize(WIDTH - 26, 1)
     scroll:SetScrollChild(frame.content)

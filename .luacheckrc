@@ -95,6 +95,7 @@ globals = {
     "RCPL_Data_VotingWindowMode",
     "RCPL_SetVotingWindowMode",
     "RCPL_VotingPanel_AttachTo",
+    "RCPL_VoteStyle",
     "RCPL_ApplyPanelBackdrop",
     "RCPL_CreateHeaderStrip",
     "RCPL_CreateStyledTitle",
