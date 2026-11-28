@@ -67,15 +67,12 @@ end
 
 -- -- Game wiring ---------------------------------------------------------------
 
-local function CharKey()
+-- Shared with Modules/characterStats.lua: this character's saved table.
+function RCPL_CharStore()
     local name = UnitName("player")
     local realm = GetNormalizedRealmName and GetNormalizedRealmName() or GetRealmName()
-    return name .. "-" .. (realm or "")
-end
-
-local function Store()
+    local key = name .. "-" .. (realm or "")
     RCPL_DB.characters = RCPL_DB.characters or {}
-    local key = CharKey()
     RCPL_DB.characters[key] = RCPL_DB.characters[key] or {}
     return RCPL_DB.characters[key]
 end
@@ -98,7 +95,7 @@ end
 
 local function Scan()
     if type(RCPL_DB) ~= "table" or not C_WeeklyRewards then return end
-    local store = Store()
+    local store = RCPL_CharStore()
     store.vault = RCPL_Vault_Snapshot(store.vault, C_WeeklyRewards.GetActivities(), Env())
 end
 
@@ -109,7 +106,7 @@ if CreateFrame and C_WeeklyRewards then
     f:SetScript("OnEvent", function(_, event)
         if event == "PLAYER_LOGIN" then
             hooksecurefunc(C_WeeklyRewards, "ClaimReward", function(itemDBID)
-                RCPL_Vault_MarkPicked(Store().vault, itemDBID)
+                RCPL_Vault_MarkPicked(RCPL_CharStore().vault, itemDBID)
             end)
         end
         Scan()
