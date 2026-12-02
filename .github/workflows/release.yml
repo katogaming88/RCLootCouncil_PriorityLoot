@@ -1,31 +1,100 @@
 name: Release
 
 on:
+  # A merge to main whose PR title contains "[release X.Y.Z]" releases that
+  # version, e.g. "feat: Great Vault [release 1.0.0-beta.4]". No tag in the
+  # title, no release.
   push:
-    tags:
-      - 'v*'
-  # Started by release-please.yml on the tag it just made (see the comment
-  # there for why the tag push alone doesn't start this).
+    branches: [main]
+  # Fallback: Actions > Release > Run workflow with an explicit version.
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, without the v (e.g. 1.0.0)"
+        required: true
 
 permissions:
   contents: write
+  actions: write
+
+# One release at a time.
+concurrency: release
 
 jobs:
+  # A merge to main only tags and then starts the build below as a
+  # workflow_dispatch. The packager refuses to upload from a plain push whose
+  # HEAD already has a tag ("Found future tag"), and a step cannot change the
+  # event name it sees, so the build has to run as its own dispatched run.
+  tag:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[release ') }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag the release and start the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          # Squash merges put the PR title on the first line.
+          VERSION=$(echo "$COMMIT_MESSAGE" | head -n1 | grep -oE '\[release [0-9][^]]*\]' | head -n1 | sed 's/^\[release //; s/\]$//')
+          case "$VERSION" in
+            [0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::No valid [release X.Y.Z] in the PR title (got '$VERSION')"; exit 1 ;;
+          esac
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "v${VERSION}"
+          git push origin "v${VERSION}"
+          gh workflow run release.yml --repo "${{ github.repository }}" --ref "v${VERSION}" -f version="${VERSION}"
+
   release:
     runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' }}
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tag the release
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          VERSION="$INPUT_VERSION"
+          if [ -z "$VERSION" ]; then
+            # Squash merges put the PR title on the first line.
+            VERSION=$(echo "$COMMIT_MESSAGE" | head -n1 | grep -oE '\[release [0-9][^]]*\]' | head -n1 | sed 's/^\[release //; s/\]$//')
+          fi
+          case "$VERSION" in
+            [0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::No valid [release X.Y.Z] in the PR title (got '$VERSION')"; exit 1 ;;
+          esac
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git rev-parse -q --verify "refs/tags/v${VERSION}" > /dev/null; then
+            # Re-running a release whose tag already exists (for example one
+            # that failed to reach CurseForge): build that tag, don't retag.
+            git checkout -q "v${VERSION}"
+          else
+            git tag "v${VERSION}"
+            git push origin "v${VERSION}"
+          fi
+          echo "TAG_NAME=v${VERSION}" >> "$GITHUB_ENV"
 
       - name: Extract version from tag
         id: ver
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-
-      - name: Extract changelog section for this release
         run: |
-          awk '/^## \[/ && !/\[Unreleased\]/ { if (found) exit; found=1; next } found { print }' \
-            CHANGELOG.md > release_notes.md
+          TAG="$TAG_NAME"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      # Release notes are the PR titles (commit subjects on main) since the
+      # previous tag. CHANGELOG.md is no longer maintained.
+      - name: Build release notes from commits since the last tag
+        run: |
+          PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          git log ${PREV:+$PREV..}HEAD --no-merges --pretty='- %s' | sed 's/ \[release [^]]*\]//' > release_notes.md
+          cat release_notes.md
 
       - name: Build addon zip
         id: zip
@@ -43,8 +112,6 @@ jobs:
             --exclude='.luacheckrc' \
             --exclude='.busted' \
             --exclude='.pkgmeta' \
-            --exclude='.release-please-manifest.json' \
-            --exclude='release-please-config.json' \
             --exclude='dist/' \
             --exclude='docs/' \
             --exclude='spec/' \
@@ -82,6 +149,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: "v${{ steps.ver.outputs.version }}"
           name: "v${{ steps.ver.outputs.version }}"
           body_path: release_notes.md
           files: ${{ steps.zip.outputs.zip }}
