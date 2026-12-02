@@ -21,9 +21,11 @@ local CRESTS = {
     { track = "Hero",       currencyID = 3445 },
     { track = "Myth",       currencyID = 3446 },
 }
--- Item ids of the spark items counted in bags and bank. Empty until the ids
--- are confirmed; while empty, sparks are not recorded.
-local SPARK_ITEM_IDS = {}
+-- Item ids of the spark items counted in bags and bank. These change every
+-- major patch (x.0.0, x.1.0, x.2.0): update them when the patch lands.
+local SPARK_ITEM_IDS = {
+    274476, -- 12.1 spark
+}
 
 -- -- Pure logic (unit-tested in spec/character_stats_spec.lua) -----------------
 
