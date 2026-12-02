@@ -2,8 +2,9 @@
 -- Records, for the logged-in character: crests (on hand and total earned),
 -- upgrade caps per slot, and sparks in bags and bank. Saved in
 -- RCPL_DB.characters["Name-Realm"].{crests,upgradeCaps,sparks}, each as
--- { seenAt = <time>, data = <value> }, and only rewritten when the value
--- changed. Needs no RCLootCouncil. Loads after Modules/greatVault.lua, which
+-- { seenAt = <time>, checkedAt = <time>, data = <value> }: seenAt and data
+-- move only when the value changed, checkedAt on every scan. Needs no
+-- RCLootCouncil. Loads after Modules/greatVault.lua, which
 -- defines RCPL_CharStore().
 
 -- -- Season config: the one place to edit for a new season ---------------------
@@ -33,11 +34,16 @@ local function DeepEqual(a, b)
     return true
 end
 
--- Stores value under rec[field] as { seenAt, data } only when it differs from
--- what is saved. Returns true if it wrote.
+-- Stores value under rec[field] as { seenAt, checkedAt, data }. seenAt moves
+-- only when the value differs from what is saved; checkedAt moves on every
+-- scan, so the site can tell a value is still current this week even when it
+-- has not changed (WGA-Raid-Hub #1440). Returns true if the value changed.
 function RCPL_Stats_SetIfChanged(rec, field, value, now)
-    if rec[field] and DeepEqual(rec[field].data, value) then return false end
-    rec[field] = { seenAt = now, data = value }
+    if rec[field] and DeepEqual(rec[field].data, value) then
+        rec[field].checkedAt = now
+        return false
+    end
+    rec[field] = { seenAt = now, checkedAt = now, data = value }
     return true
 end
 
