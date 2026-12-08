@@ -10,34 +10,6 @@ local Log = RCPL_Log or {
     warn = function() end, error = function() end,
 }
 
--- Cloak/Wrist/Waist/Feet used to have no per-player BiS category here and
--- deferred to a generic "no priority for this slot" message instead (the old
--- SECONDARY_EQUIPLOC special case, since removed). WGA Raid Hub tracks and
--- exports real priority data for every slot now, so these four are just
--- ordinary CORE_EQUIPLOC entries, keyed to match rclc_export.sql's slot_key
--- mapping (Back/Wrist/Waist/Feet -> cloak/bracers/belt/boots) exactly.
-local CORE_EQUIPLOC = {
-    INVTYPE_HEAD            = { "helm" },
-    INVTYPE_NECK            = { "neck" },
-    INVTYPE_SHOULDER        = { "shoulders" },
-    INVTYPE_CLOAK           = { "cloak" },
-    INVTYPE_CHEST           = { "chest" },
-    INVTYPE_ROBE            = { "chest" },
-    INVTYPE_WRIST           = { "bracers" },
-    INVTYPE_HAND            = { "gloves" },
-    INVTYPE_WAIST           = { "belt" },
-    INVTYPE_LEGS            = { "legs" },
-    INVTYPE_FEET            = { "boots" },
-    INVTYPE_FINGER          = { "ring1", "ring2" },
-    INVTYPE_TRINKET         = { "trinket1", "trinket2" },
-    INVTYPE_WEAPON          = { "mh2h" },
-    INVTYPE_2HWEAPON        = { "mh2h" },
-    INVTYPE_WEAPONMAINHAND  = { "mh2h" },
-    INVTYPE_WEAPONOFFHAND   = { "oh" },
-    INVTYPE_SHIELD          = { "oh" },
-    INVTYPE_HOLDABLE        = { "oh" },
-}
-
 local COLOR_GREEN  = { r = 0.0, g = 1.0, b = 0.0 }
 local COLOR_YELLOW = { r = 1.0, g = 1.0, b = 0.0 }
 local COLOR_ORANGE = { r = 1.0, g = 0.5, b = 0.0 }
@@ -538,9 +510,7 @@ function RCPL_Data_GetPlayerPriority(playerName, itemID, equipLoc, itemLink)
         end
     end
 
-    -- Item-centric priority list (Layer 1) -- WGA Raid Hub exports a real
-    -- ranking for every slot now, so this is checked ahead of the Layer 2
-    -- per-player BiS fallback for every equipLoc, not just a subset.
+    -- The item's ranked list is the only source of a rank.
     if type(RCPL_DB.priority) == "table" then
         local itemPriority = RCPL_DB.priority[tostring(itemID)]
         if type(itemPriority) == "table" then
@@ -581,39 +551,8 @@ function RCPL_Data_GetPlayerPriority(playerName, itemID, equipLoc, itemLink)
         end
     end
 
-    local coreKeys = CORE_EQUIPLOC[equipLoc]
-    if not coreKeys then
-        return "N/A", COLOR_GREY
-    end
-
-    local playerData = RCPL_DB.players[playerName] or RCPL_DB.players[baseName]
-    if type(playerData) ~= "table" then
-        -- Same connected-realm/bare-name mismatch as the priority list
-        -- above -- RCPL_DB.players is always keyed by Name-Realm (see
-        -- rclc_export.sql), so a bare roster name needs a base-name scan
-        -- rather than a direct key lookup.
-        for storedName, data in pairs(RCPL_DB.players) do
-            if BaseName(storedName) == baseName then
-                playerData = data
-                break
-            end
-        end
-    end
-    if type(playerData) ~= "table" then
-        return "N/A", COLOR_GREY
-    end
-
-    for _, slotKey in ipairs(coreKeys) do
-        local slotData = playerData[slotKey]
-        if type(slotData) == "table" and type(slotData.bis) == "table" then
-            for rank, bisItemID in ipairs(slotData.bis) do
-                if bisItemID == itemID then
-                    return OrdinalLabel(rank), RankColor(rank), nil, rank
-                end
-            end
-        end
-    end
-
+    -- No ranked list for this item means no rank. A raider's own BiS list is
+    -- never shown as one: two raiders could both read as "1st".
     return "N/A", COLOR_GREY
 end
 
@@ -624,6 +563,7 @@ end
 local TESTED_RC_VERSIONS = {
     ["3.23"] = true,
     ["3.24"] = true,
+    ["3.26"] = true,
 }
 
 -- Which voting window to use: "replace" (ours only), "alongside" (both) or

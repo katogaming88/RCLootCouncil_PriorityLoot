@@ -23,9 +23,8 @@ describe("Great Vault", function()
         assert.is_true(r.slots[1].unlocked)
         assert.is_false(r.slots[2].unlocked)
         assert.equals(626, r.slots[1].ilvl)
-        assert.equals(2, #r.items)
+        assert.equals(1, #r.items)
         assert.equals("linka", r.items[1].link)
-        assert.is_true(r.items[2].currency)
         assert.equals(1500, r.resetAt)
     end)
 
@@ -35,9 +34,8 @@ describe("Great Vault", function()
         acts[1].rewards, acts[1].saved = {}, acts[1].rewards
         local r2 = RCPL_Vault_Snapshot(r, acts, env(1100))
         acts[1].rewards = acts[1].saved
-        assert.equals(2, #r2.items)
+        assert.equals(1, #r2.items)
         assert.is_true(r2.items[1].picked)
-        assert.is_nil(r2.items[2].picked)
     end)
 
     it("clears everything after the weekly reset", function()
@@ -46,6 +44,13 @@ describe("Great Vault", function()
         local r2 = RCPL_Vault_Snapshot(r, { acts[2] }, env(1600))
         assert.equals(0, #r2.items)
         assert.equals(2100, r2.resetAt)
+    end)
+
+    it("leaves out the currency option, as a slot and as a reward", function()
+        local only = { { type = 5, index = 2, rewards = { { type = "cur", id = 3513, quantity = 1 } } } }
+        local r = RCPL_Vault_Snapshot(nil, only, env())
+        assert.equals(0, #r.items)
+        assert.equals(0, #r.slots)
     end)
 
     it("ignores a pick for an unknown reward", function()

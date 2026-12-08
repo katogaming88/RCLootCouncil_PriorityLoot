@@ -3,12 +3,9 @@
 -- Exhaustive coverage of RCPL_Data_GetPlayerPriority - the central
 -- resolver used by both votingFrame.lua and lootFrame.lua.
 --
--- The resolver lives in Data/db.lua and walks two layers of saved data:
---   1. Item-centric  RCPL_DB.priority[itemID][track] → ranked Name-Realm list
---   2. Player-centric RCPL_DB.players[name][slot].bis[]
---
--- Layer 1 wins when present, even if the matching player is absent
--- (returns N/A with no fallback to layer 2). Layer 1 is track-split (#335):
+-- The resolver lives in Data/db.lua. A rank comes only from the item's
+-- ranked list, RCPL_DB.priority[itemID][track]; a raider's own BiS picks
+-- (RCPL_DB.players) never become one. The list is track-split (#335):
 -- Heroic and Mythic share the same itemID in this game but can have
 -- genuinely different priority rankings, so which sub-list applies is
 -- resolved per-lookup, in order: (1) instanceDifficultyID parsed directly
@@ -90,20 +87,11 @@ describe("RCPL_Data_GetPlayerPriority", function()
         assert.equals(1.0, color.g)
     end)
 
-    it("falls back to the per-player BiS list for cloak/wrist/waist/feet when no item-centric list exists", function()
+    it("never turns a raider's own BiS pick into a rank when no list exists", function()
         _G.RCPL_DB.priority = {}
-        _G.RCPL_DB.players = {
-            ["Alice-Realm"] = {
-                cloak   = { bis = { 100 } },
-                bracers = { bis = { 200 } },
-                belt    = { bis = { 300 } },
-                boots   = { bis = { 400 } },
-            },
-        }
-        assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 100, "INVTYPE_CLOAK"))
-        assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 200, "INVTYPE_WRIST"))
-        assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 300, "INVTYPE_WAIST"))
-        assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 400, "INVTYPE_FEET"))
+        _G.RCPL_DB.players = { ["Alice-Realm"] = { helm = { bis = { 100 } } } }
+        assert.equals("N/A", RCPL_Data_GetPlayerPriority("Alice-Realm", 100, "INVTYPE_HEAD"))
+        assert.equals("N/A", RCPL_Data_GetPlayerPriority("Alice", 100, "INVTYPE_HEAD"))
     end)
 
     -- ── Awarded short-circuit (track-aware) ──────────────────────────────────
@@ -206,7 +194,7 @@ describe("RCPL_Data_GetPlayerPriority", function()
         end)
     end)
 
-    -- ── Layer 1: item-centric priority list ──────────────────────────────────
+    -- ── Item-centric priority list ──────────────────────────────────
 
     describe("item-centric priority", function()
         before_each(function()
@@ -295,15 +283,6 @@ describe("RCPL_Data_GetPlayerPriority", function()
             assert.equals("N/A", text)
         end)
 
-        it("falls back to the per-player BiS list by bare name when no item-centric list exists", function()
-            _G.RCPL_DB.priority = {}
-            _G.RCPL_DB.players = {
-                ["Alice-Realm"] = { helm = { bis = { 100, 200 } } },
-            }
-            local text = RCPL_Data_GetPlayerPriority("Alice", 200, "INVTYPE_HEAD")
-            assert.equals("2nd", text)
-        end)
-
         it("prefers an exact Name-Realm match over a higher-ranked same-name player on another realm", function()
             -- Regression: a raider on Stormrage saw "Prio: 3rd" in the loot
             -- frame for an item where their real (exact Name-Realm) entry
@@ -359,25 +338,9 @@ describe("RCPL_Data_GetPlayerPriority", function()
             assert.equals("M", track2)
         end)
 
-        it("does not return a track for the per-player BiS fallback (not track-split)", function()
-            _G.RCPL_DB.priority = {}  -- no item-centric list -- forces layer 2
-            _G.RCPL_DB.players["Alice-Realm"] = { helm = { bis = { 500 } } }
-            local text, _, track = RCPL_Data_GetPlayerPriority("Alice-Realm", 500, "INVTYPE_HEAD")
-            assert.equals("1st", text)
-            assert.is_nil(track)
-        end)
-
         it("returns the raw numeric rank as a fourth value, item-centric list", function()
             mocks.setInstanceInfo("raid", 15)
             local text, _, _, rank = RCPL_Data_GetPlayerPriority("Bob-Realm", 500, "INVTYPE_HEAD")
-            assert.equals("2nd", text)
-            assert.equals(2, rank)
-        end)
-
-        it("returns the raw numeric rank as a fourth value, per-player BiS fallback", function()
-            _G.RCPL_DB.priority = {}
-            _G.RCPL_DB.players["Alice-Realm"] = { helm = { bis = { 999, 500 } } }
-            local text, _, _, rank = RCPL_Data_GetPlayerPriority("Alice-Realm", 500, "INVTYPE_HEAD")
             assert.equals("2nd", text)
             assert.equals(2, rank)
         end)
@@ -545,107 +508,6 @@ describe("RCPL_Data_GetPlayerPriority", function()
             end
         end)
 
-    end)
-
-    -- ── Layer 2: per-player BiS fallback ─────────────────────────────────────
-
-    describe("per-player BiS fallback", function()
-        it("matches rank-1 BiS item", function()
-            _G.RCPL_DB.players = {
-                ["Alice-Realm"] = { helm = { bis = { 100, 200, 300 } } },
-            }
-            local text, color = RCPL_Data_GetPlayerPriority("Alice-Realm", 100, "INVTYPE_HEAD")
-            assert.equals("1st", text)
-            assert.equals(1.0, color.g)
-        end)
-
-        it("matches rank-2 BiS item", function()
-            _G.RCPL_DB.players = {
-                ["Alice-Realm"] = { helm = { bis = { 100, 200, 300 } } },
-            }
-            local text = RCPL_Data_GetPlayerPriority("Alice-Realm", 200, "INVTYPE_HEAD")
-            assert.equals("2nd", text)
-        end)
-
-        it("matches rank-3 BiS item with orange color", function()
-            _G.RCPL_DB.players = {
-                ["Alice-Realm"] = { helm = { bis = { 100, 200, 300 } } },
-            }
-            local text, color = RCPL_Data_GetPlayerPriority("Alice-Realm", 300, "INVTYPE_HEAD")
-            assert.equals("3rd", text)
-            assert.equals(0.5, color.g)
-        end)
-
-        it("returns N/A for items not in player's BiS", function()
-            _G.RCPL_DB.players = {
-                ["Alice-Realm"] = { helm = { bis = { 100, 200 } } },
-            }
-            local text = RCPL_Data_GetPlayerPriority("Alice-Realm", 999, "INVTYPE_HEAD")
-            assert.equals("N/A", text)
-        end)
-
-        it("returns N/A when slot has no BiS entry", function()
-            _G.RCPL_DB.players = {
-                ["Alice-Realm"] = { helm = nil },
-            }
-            local text = RCPL_Data_GetPlayerPriority("Alice-Realm", 100, "INVTYPE_HEAD")
-            assert.equals("N/A", text)
-        end)
-    end)
-
-    -- ── Two-key slot types (ring / trinket) ──────────────────────────────────
-
-    describe("multi-key slots", function()
-        it("checks both ring1 and ring2 for INVTYPE_FINGER", function()
-            _G.RCPL_DB.players = {
-                ["Alice-Realm"] = {
-                    ring1 = { bis = { 100, 200 } },
-                    ring2 = { bis = { 300, 400 } },
-                },
-            }
-            assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 100, "INVTYPE_FINGER"))
-            assert.equals("2nd", RCPL_Data_GetPlayerPriority("Alice-Realm", 200, "INVTYPE_FINGER"))
-            assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 300, "INVTYPE_FINGER"))
-            assert.equals("2nd", RCPL_Data_GetPlayerPriority("Alice-Realm", 400, "INVTYPE_FINGER"))
-            assert.equals("N/A", RCPL_Data_GetPlayerPriority("Alice-Realm", 999, "INVTYPE_FINGER"))
-        end)
-
-        it("checks both trinket1 and trinket2 for INVTYPE_TRINKET", function()
-            _G.RCPL_DB.players = {
-                ["Alice-Realm"] = {
-                    trinket1 = { bis = { 50 } },
-                    trinket2 = { bis = { 60 } },
-                },
-            }
-            assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 50, "INVTYPE_TRINKET"))
-            assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 60, "INVTYPE_TRINKET"))
-        end)
-    end)
-
-    -- ── Weapon equipLoc family ───────────────────────────────────────────────
-
-    it("maps INVTYPE_2HWEAPON, INVTYPE_WEAPON, INVTYPE_WEAPONMAINHAND to mh2h", function()
-        _G.RCPL_DB.players = {
-            ["Alice-Realm"] = { mh2h = { bis = { 77 } } },
-        }
-        assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 77, "INVTYPE_2HWEAPON"))
-        assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 77, "INVTYPE_WEAPON"))
-        assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 77, "INVTYPE_WEAPONMAINHAND"))
-    end)
-
-    it("maps INVTYPE_WEAPONOFFHAND to oh", function()
-        _G.RCPL_DB.players = {
-            ["Alice-Realm"] = { oh = { bis = { 88 } } },
-        }
-        assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 88, "INVTYPE_WEAPONOFFHAND"))
-    end)
-
-    it("maps INVTYPE_ROBE and INVTYPE_CHEST both to chest", function()
-        _G.RCPL_DB.players = {
-            ["Alice-Realm"] = { chest = { bis = { 42 } } },
-        }
-        assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 42, "INVTYPE_CHEST"))
-        assert.equals("1st", RCPL_Data_GetPlayerPriority("Alice-Realm", 42, "INVTYPE_ROBE"))
     end)
 end)
 
