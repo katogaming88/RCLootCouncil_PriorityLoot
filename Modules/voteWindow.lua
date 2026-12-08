@@ -16,7 +16,7 @@ if not addon then return end -- loot feature: needs RCLootCouncil
 local RCVotingFrame = addon:GetModule("RCVotingFrame")
 local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
 local VoteWindow = RCPLAddon:NewModule("RCPLVoteWindow", "AceHook-3.0", "AceTimer-3.0")
-local LibDialog = LibStub("LibDialog-1.1")
+local LibDialog = LibStub("LibDialog-1.0")
 local L = LibStub("AceLocale-3.0"):GetLocale("RCLootCouncil")
 
 local Log = RCPL_Log or { debug = function() end, warn = function() end }
@@ -163,6 +163,16 @@ local function Tooltip(owner, title, lines)
 end
 
 local function HideTooltip() GameTooltip:Hide() end
+
+-- Item tooltip below the hovered icon. The game puts the "Equipped"
+-- comparison beside it, on either side, so anything level with the icons
+-- (RCLootCouncil's follows the cursor) ends up covering them.
+local function ItemTooltip(owner, link)
+    GameTooltip:SetOwner(owner, "ANCHOR_NONE")
+    GameTooltip:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -4)
+    GameTooltip:SetHyperlink(link)
+    GameTooltip:Show()
+end
 
 ------------------------------------------------------------------------
 -- Voting: the same steps as RCLootCouncil's own Vote button
@@ -381,15 +391,15 @@ local function Build()
     frame.itemLink:SetPoint("TOPLEFT", frame.itemIcon, "TOPRIGHT", 10, -2)
     frame.itemLink:SetWidth(420)
     -- Hover/click target over the icon and name, as on RCLootCouncil's item
-    -- icon: its tooltip (with the equipped-item comparison), shift-click links.
+    -- icon: the item tooltip, shift-click links.
     local itemHit = CreateFrame("Button", nil, frame)
     itemHit:SetPoint("TOPLEFT", frame.itemIcon)
     itemHit:SetPoint("BOTTOMLEFT", frame.itemIcon)
     itemHit:SetPoint("RIGHT", frame.itemLink, "LEFT", frame.itemLink:GetStringWidth() + 10, 0)
     itemHit:SetScript("OnEnter", function()
-        if frame.currentLink then addon:CreateHypertip(frame.currentLink) end
+        if frame.currentLink then ItemTooltip(itemHit, frame.currentLink) end
     end)
-    itemHit:SetScript("OnLeave", function() addon:HideTooltip() end)
+    itemHit:SetScript("OnLeave", HideTooltip)
     itemHit:SetScript("OnClick", function()
         if frame.currentLink and IsModifiedClick() then HandleModifiedItemClick(frame.currentLink) end
     end)
@@ -466,9 +476,9 @@ local function DrawTabs(lootTable, session)
         t.check:SetShown(entry.awarded and true or false)
         Paint(t.border, i == session and C.blue or C.line)
         t:SetScript("OnEnter", function(b)
-            addon:CreateHypertip(entry.link)
+            ItemTooltip(b, entry.link)
         end)
-        t:SetScript("OnLeave", function() addon:HideTooltip() end)
+        t:SetScript("OnLeave", HideTooltip)
         t:Show()
     end
 end

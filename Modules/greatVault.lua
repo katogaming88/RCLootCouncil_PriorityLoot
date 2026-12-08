@@ -6,6 +6,10 @@
 
 -- -- Pure logic (unit-tested in spec/great_vault_spec.lua) ---------------------
 
+-- Dungeon, raid and world rows. GetActivities() also lists the "currency
+-- instead" option as its own row, which is not a vault slot.
+local SLOT_TYPES = { [1] = true, [3] = true, [6] = true }
+
 -- activities: C_WeeklyRewards.GetActivities() rows. env supplies the WoW
 -- calls so the logic runs outside the client:
 --   env.now, env.secondsToReset, env.exampleIlvl(activity),
@@ -20,28 +24,31 @@ function RCPL_Vault_Snapshot(prev, activities, env)
     rec.slots = {}
     local offered = {}
     for _, a in ipairs(activities or {}) do
-        rec.slots[#rec.slots + 1] = {
-            type     = a.type,
-            slot     = a.index,
-            unlocked = (a.progress or 0) >= (a.threshold or 1),
-            ilvl     = env.exampleIlvl and env.exampleIlvl(a) or nil,
-        }
-        for _, r in ipairs(a.rewards or {}) do
-            local link = (not env.isCurrency(r)) and env.itemLink(r.itemDBID) or nil
-            offered[#offered + 1] = {
-                dbid     = tostring(r.itemDBID),
-                currency = env.isCurrency(r) or nil,
-                id       = r.id,
-                quantity = r.quantity,
-                slot     = a.index,
+        if SLOT_TYPES[a.type] then
+            rec.slots[#rec.slots + 1] = {
                 type     = a.type,
-                link     = link,
-                ilvl     = link and env.itemIlvl(link) or nil,
+                slot     = a.index,
+                unlocked = (a.progress or 0) >= (a.threshold or 1),
+                ilvl     = env.exampleIlvl and env.exampleIlvl(a) or nil,
             }
+            for _, r in ipairs(a.rewards or {}) do
+                if not env.isCurrency(r) then
+                    local link = env.itemLink(r.itemDBID)
+                    offered[#offered + 1] = {
+                        dbid = tostring(r.itemDBID),
+                        id   = r.id,
+                        quantity = r.quantity,
+                        slot = a.index,
+                        type = a.type,
+                        link = link,
+                        ilvl = link and env.itemIlvl(link) or nil,
+                    }
+                end
+            end
         end
     end
-    -- Only replace the offer while the game still lists rewards; after a
-    -- claim the list is empty and the saved copy (with the pick) stays.
+    -- Only replace the offer while the game still lists items; after a claim
+    -- the list is empty and the saved copy (with the pick) stays.
     if #offered > 0 then
         for _, o in ipairs(offered) do
             for _, old in ipairs(rec.items) do

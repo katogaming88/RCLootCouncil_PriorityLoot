@@ -82,10 +82,7 @@ local function UpdateEntry(entry, item, playerName)
     local text, color, track, rank = RCPL_Data_GetPlayerPriority(playerName, itemID, equipLoc, item.link)
     if text == "N/A" then clearOverlay() return end
 
-    -- track is only set when the rank came from the item-centric priority
-    -- list (Layer 1) -- the per-player BiS fallback (Layer 2) isn't
-    -- track-split, so there's nothing to show there. Short/all-caps form
-    -- (HERO/MYTH, not Heroic/Mythic) -- this row is already tight against
+    -- Short/all-caps form (HERO/MYTH, not Heroic/Mythic) -- this row is already tight against
     -- Upgrade/Catalyst/OS+M+/Pass, unlike the officer voting frame/prio
     -- preview, which keep the full word.
     local trackLabel = RCPL_Data_TrackLabelShort(track)
