@@ -86,6 +86,14 @@ local WISHLIST_STATUS_LABEL_DEFAULT = { bis = "BiS", good = "2nd Choice", ok = "
 -- everywhere, and so a client on an addon version older than #760 (whose
 -- export has no "<track>_status" key at all) degrades to nil/no tag rather
 -- than erroring.
+local function StatusLabel(status)
+    local labels = type(RCPL_DB) == "table" and RCPL_DB.statusLabels
+    if type(labels) == "table" and labels[status] then
+        return labels[status]
+    end
+    return WISHLIST_STATUS_LABEL_DEFAULT[status]
+end
+
 function RCPL_Data_WishlistStatusLabel(itemPriority, track, playerName)
     if type(itemPriority) ~= "table" or type(track) ~= "string" or type(playerName) ~= "string" then
         return nil
@@ -94,11 +102,20 @@ function RCPL_Data_WishlistStatusLabel(itemPriority, track, playerName)
     if type(statuses) ~= "table" then return nil end
     local status = statuses[playerName]
     if not status then return nil end
-    local labels = type(RCPL_DB) == "table" and RCPL_DB.statusLabels
-    if type(labels) == "table" and labels[status] then
-        return labels[status]
-    end
-    return WISHLIST_STATUS_LABEL_DEFAULT[status]
+    return StatusLabel(status)
+end
+
+-- WGA Raid Hub ranks only BiS picks (WGA-Raid-Hub#1553), so a raider who
+-- marked the item Sidegrade gets no rank. The export lists them, unranked,
+-- under "<track>_sidegrade" (e.g. priority[itemID].H_sidegrade =
+-- {"Name-Realm", ...}). Returns the team's label for Sidegrade and the names,
+-- or nil when there are none -- including an export from before the key
+-- existed.
+function RCPL_Data_Sidegrade(itemPriority, track)
+    if type(itemPriority) ~= "table" or type(track) ~= "string" then return nil end
+    local names = itemPriority[track .. "_sidegrade"]
+    if type(names) ~= "table" or #names == 0 then return nil end
+    return StatusLabel("ok"), names
 end
 
 -- `source` records where this data came from -- "local" for a string the
@@ -173,6 +190,14 @@ function RCPL_Data_SaveImportedData(decoded, source)
             if type(trackData) == "table" then
                 local existing = RCPL_DB.priority[itemIDStr]
                 if type(existing) ~= "table" then existing = {} end
+                -- The Sidegrade list is sparse: an item whose track has
+                -- nobody on it carries no key, so a re-import of that
+                -- track drops the old list instead of keeping it.
+                for _, trackKey in ipairs({ "H", "M" }) do
+                    if trackData[trackKey] ~= nil then
+                        existing[trackKey .. "_sidegrade"] = nil
+                    end
+                end
                 for trackKey, trackValue in pairs(trackData) do
                     existing[trackKey] = trackValue
                 end

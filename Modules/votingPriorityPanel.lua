@@ -139,7 +139,9 @@ local function Refresh()
         local any = false
         for _, trackKey in ipairs(trackOrder) do
             local list = itemPriority[trackKey]
-            if type(list) == "table" and #list > 0 then
+            if type(list) ~= "table" then list = {} end
+            local sideLabel, sideNames = RCPL_Data_Sidegrade(itemPriority, trackKey)
+            if #list > 0 or sideNames then
                 any = true
                 local label = RCPL_Data_TrackLabel(trackKey) or trackKey
                 if trackKey == dropTrack then
@@ -165,6 +167,19 @@ local function Refresh()
                     else
                         add("  |cFF" .. hex .. rank .. ". " .. ShortName(playerName) .. "|r" .. statusSuffix)
                     end
+                end
+                -- Unranked Sidegrade raiders (WGA-Raid-Hub#1553), so the
+                -- council can still favor them over a Pass.
+                if sideNames then
+                    local names = {}
+                    for _, playerName in ipairs(sideNames) do
+                        if next(present) and not present[ShortName(playerName)] then
+                            names[#names + 1] = "|cFF666666" .. ShortName(playerName) .. "|r"
+                        else
+                            names[#names + 1] = "|cFFe6ebf2" .. ShortName(playerName) .. "|r"
+                        end
+                    end
+                    add("  |cFF999999" .. sideLabel .. ":|r " .. table.concat(names, ", "))
                 end
                 add("")
             end

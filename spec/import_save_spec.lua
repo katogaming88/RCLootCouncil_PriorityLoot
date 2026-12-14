@@ -105,6 +105,22 @@ describe("RCPL_Data_SaveImportedData", function()
         )
     end)
 
+    it("re-importing a track with no Sidegrade list drops the old one, and keeps the other track's", function()
+        RCPL_Data_SaveImportedData({
+            players  = {},
+            priority = { ["100"] = { H = {}, H_status = {}, H_sidegrade = { "Alice-Realm" },
+                                     M = {}, M_status = {}, M_sidegrade = { "Bob-Realm" } } },
+        }, "local")
+        RCPL_Data_SaveImportedData({
+            players  = {},
+            priority = { ["100"] = { H = { "Carol-Realm" }, H_status = {} } },
+        }, "local")
+        local entry = _G.RCPL_DB.priority["100"]
+        assert.is_nil(entry.H_sidegrade)
+        assert.same({ "Carol-Realm" }, entry.H)
+        assert.same({ "Bob-Realm" }, entry.M_sidegrade)
+    end)
+
     it("re-importing the same track for an item overwrites just that track's keys", function()
         RCPL_Data_SaveImportedData({
             players  = {},

@@ -604,3 +604,33 @@ describe("RCPL_Data_WishlistStatusLabel", function()
         assert.is_nil(RCPL_Data_WishlistStatusLabel(itemPriority, "H", "Alice-Realm"))
     end)
 end)
+
+describe("RCPL_Data_Sidegrade", function()
+    setup(function()
+        mocks.loadAddonSources()
+    end)
+
+    before_each(function()
+        _G.RCPL_DB = {}
+    end)
+
+    it("returns the team's Sidegrade label and the unranked names for the track", function()
+        _G.RCPL_DB.statusLabels = { bis = "BiS", ok = "Maybe" }
+        local itemPriority = { H = {}, H_status = {}, H_sidegrade = { "Alice-Realm", "Bob-Realm" } }
+        local label, names = RCPL_Data_Sidegrade(itemPriority, "H")
+        assert.equals("Maybe", label)
+        assert.same({ "Alice-Realm", "Bob-Realm" }, names)
+    end)
+
+    it("falls back to the default label when the import has no statusLabels", function()
+        local label = RCPL_Data_Sidegrade({ M_sidegrade = { "Alice-Realm" } }, "M")
+        assert.equals("Sidegrade", label)
+    end)
+
+    it("returns nil for the other track, an empty list, or an export without the key", function()
+        assert.is_nil(RCPL_Data_Sidegrade({ M_sidegrade = { "Alice-Realm" } }, "H"))
+        assert.is_nil(RCPL_Data_Sidegrade({ H_sidegrade = {} }, "H"))
+        assert.is_nil(RCPL_Data_Sidegrade({ H = { "Alice-Realm" }, H_status = {} }, "H"))
+        assert.is_nil(RCPL_Data_Sidegrade(nil, "H"))
+    end)
+end)
