@@ -83,6 +83,8 @@ The import string is a **Base64-encoded JSON** blob. When decoded, the expected 
   "priority": {
     "12345": {
       "H": ["Playername-Realm", "Playername2-Realm", "Playername3-Realm"],
+      "H_status": { "Playername-Realm": "bis" },
+      "H_sidegrade": ["Playername4-Realm"],
       "M": ["Playername2-Realm", "Playername-Realm"]
     }
   },
@@ -106,6 +108,10 @@ The import string is a **Base64-encoded JSON** blob. When decoded, the expected 
 ```
 
 **`priority`** (optional) — item-centric lookup. Keyed by item ID string; value is a per-track object with `H` (Heroic) and/or `M` (Mythic) keys, each an ordered array of `Name-Realm` strings. Heroic and Mythic share the same item ID in this game (the track only changes item level, not the ID), so a single flat list can't tell them apart — the addon resolves the track per lookup, in order: (1) `instanceDifficultyID`, a dedicated field in the dropped item's own item link (set by the server the instant a real loot drop is generated) — correct for every genuine award with no per-tier maintenance, but unset on synthetic links such as `/rc test`'s Encounter Journal previews; (2) the item's own live item level (`C_Item.GetDetailedItemLevelInfo`, compared against this tier's known Heroic/Mythic ilvl values), which does survive `/rc test` since ilvl scaling rides on bonus IDs rather than `instanceDifficultyID`; (3) the live raid's difficulty via `GetInstanceInfo()`, if the item level isn't cached yet. When a `priority` entry exists for the dropped item it takes precedence over the player's `players` BiS list. Players absent from the relevant track's list display as **N/A**; if none of the three signals can resolve a track, the column shows an "unknown raid difficulty" message instead of guessing.
+
+Beside each track's list, two optional keys. `H_status` / `M_status` maps a ranked `Name-Realm` to its wishlist mark (`bis` or `ok`), shown as a tag after the name in the loot council's priority panel. `H_sidegrade` / `M_sidegrade` is an array of `Name-Realm` strings for raiders who marked the item Sidegrade and are not ranked (WGA Raid Hub ranks only BiS picks); the panel lists them on one line under the ranked order, such as `Sidegrade: Soulcialist, Drowzen`, greyed out when they are not in the group. An item with only Sidegrade raiders has an empty ranked array. An export without these keys shows no tag and no line.
+
+**`statusLabels`** (optional): the team's own names for each wishlist mark, such as `{ "bis": "BiS", "ok": "Sidegrade" }`, used for the tags and the Sidegrade line. Without it the addon uses those defaults.
 
 **`players`** (required) — each raider's BiS picks. Never shown as a priority rank; only `priority` ranks anyone. Keyed by `Name-Realm`; each slot holds a `bis` array of item IDs ordered by priority (index 1 = highest).
 
