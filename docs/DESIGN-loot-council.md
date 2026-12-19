@@ -34,7 +34,7 @@ Keep it small and boring.
 1. **One log per session.** A session is an ordered list of events (open, response, vote, award, undo, close). Every client applies the same events with the same pure function, so state is rebuilt from the log. This makes resync, late joiners and reloads one code path.
 2. **Idempotent events.** Each has a session id and a sequence number. Applying one twice changes nothing, so resending after a failure is always safe.
 3. **Who may send what** is one table: type -> allowed sender check (leader, loot master, council, anyone for their own response). Receivers drop anything else.
-4. **One file owns all addon messages.** Own prefix (`RCPL_LC`, bulk `RCPL_LCB`), separate from `RCPL_Sync`. The envelope has a protocol number. Additive changes stay inside a major.
+4. **One file owns all addon messages.** Own prefix (`WGARHD`, bulk `WGARHDB`), separate from `RCPL_Sync`. The envelope has a protocol number. Additive changes stay inside a major.
 5. **Whole-message retry.** Midnight can reject addon messages during encounters or lockdown. Track each message until every chunk reports sent; on failure re-queue the whole message.
 6. **Core never touches frames.** Core fires events, frames listen. Lets us test core with no UI (the repo already uses busted specs).
 7. **Priority is a first-class column**, not an overlay: the candidate row carries rank, sim gain, rotation flag, and M+ status, and the ruleset can say "sort by priority".
@@ -88,8 +88,8 @@ A single data file per season (tier set ids, token ids by slot, upgrade-track bo
 2. **Our own response set and ids.** Not tied to RCLC's. S4 history import needs a mapping from RCLC responses to ours, and Sync's history reader must follow (see Risks).
 3. **Plain council too.** The engine works with no priority data: priority columns, sort and warnings hide when none is imported. Priority stays the headline feature for WGA, but nothing in the engine may assume it exists.
 
-4. **Separate dev addon folder.** The engine is built as its own addon, `RCLootCouncil_PriorityLoot_Dev`, so raid nights always run the stable RCPL.
-   - Own saved variables (`RCPLDev_DB`), own message prefixes, own slash command (`/rcpld`). It must load cleanly next to stable RCPL and RCLC, and never touch their data.
+4. **Separate dev addon folder.** The engine is built as its own addon, `WGA_RaidHub_Dev`, the future WGA Raid Hub addon name, so raid nights always run the stable RCPL.
+   - Own saved variables (`WGARaidHubDev_DB`), own message prefixes, own slash command (`/wgad`). It must load cleanly next to stable RCPL and RCLC, and never touch their data.
    - Its own version line (`0.x`) and changelog until it merges.
    - Shared pieces (priority data, `prioSync`, frames) are read from stable RCPL's saved data through a thin adapter, not copied. Merge into RCPL happens at the end of S3 or S4, when one team has run a full raid night on it. Renaming prefixes, saved variables and the slash command is the merge checklist.
    - The Sync app only ever writes `WGA_RaidHub_Data`, which both addons can read, so Sync needs no change until S4's history question.
