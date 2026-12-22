@@ -192,33 +192,38 @@ end
 
 -- A checkbox (round = false) or radio choice (round = true) with its label.
 -- Clicking calls onClick(self); the caller decides the state and calls
--- SetOn, so a radio group stays in step with the saved setting.
-local ROUND_MASK = "Interface/CHARACTERFRAME/TempPortraitAlphaMask"
+-- SetOn, so a radio group stays in step with the saved setting. The radio
+-- is drawn art (32px shown at 16, no pixel snapping): a masked square came
+-- out jagged at this size.
+local MEDIA = "Interface\\AddOns\\RCLootCouncil_PriorityLoot\\Media\\"
 local function Choice(parent, label, round, onClick)
     local b = CreateFrame("Button", nil, parent)
     b:SetHeight(18)
     local box = CreateFrame("Frame", nil, b)
-    box:SetSize(14, 14)
+    box:SetSize(round and 16 or 14, round and 16 or 14)
     box:SetPoint("LEFT")
-    local function Layer(color, inset, layer)
-        local t = box:CreateTexture(nil, layer)
-        -- A plain white texture tinted, not SetColorTexture: masks on color
-        -- textures have not worked in every client version.
-        t:SetTexture("Interface\\Buttons\\WHITE8X8")
-        t:SetVertexColor(unpack(color))
-        t:SetPoint("TOPLEFT", inset, -inset)
-        t:SetPoint("BOTTOMRIGHT", -inset, inset)
-        if round then t:SetMask(ROUND_MASK) end
-        return t
+    local SetOn
+    if round then
+        local t = box:CreateTexture(nil, "ARTWORK")
+        t:SetAllPoints()
+        t:SetSnapToPixelGrid(false)
+        t:SetTexelSnappingBias(0)
+        SetOn = function(on) t:SetTexture(MEDIA .. (on and "radio-on" or "radio-off")) end
+    else
+        Solid(box, C.muted):SetAllPoints()
+        local inner = Solid(box, C.canvas, "BORDER")
+        inner:SetPoint("TOPLEFT", 1, -1)
+        inner:SetPoint("BOTTOMRIGHT", -1, 1)
+        local fill = Solid(box, C.blue, "ARTWORK")
+        fill:SetPoint("TOPLEFT", 1, -1)
+        fill:SetPoint("BOTTOMRIGHT", -1, 1)
+        SetOn = function(on) fill:SetShown(on and true or false) end
     end
-    Layer(C.muted, 0, "BACKGROUND")
-    Layer(C.canvas, 1, "BORDER")
-    local fill = round and Layer(C.blue, 4, "ARTWORK") or Layer(C.blue, 1, "ARTWORK")
     b.label = Text(b, "GameFontHighlight")
     b.label:SetPoint("LEFT", box, "RIGHT", 6, 0)
     b.label:SetText(label)
-    b:SetWidth(20 + b.label:GetStringWidth())
-    function b:SetOn(on) fill:SetShown(on and true or false) end
+    b:SetWidth(22 + b.label:GetStringWidth())
+    function b:SetOn(on) SetOn(on) end
     b:SetScript("OnClick", function(self) onClick(self) end)
     b:SetOn(false)
     return b
