@@ -14,7 +14,8 @@
 
 local RCPLAddon = RCLootCouncil_PriorityLoot
 
-local ICON = "Interface\\Icons\\INV_Misc_ScrollUnrolled03D"
+-- The WGA Raid Hub logo (the site's Go Again ring), also the .toc IconTexture.
+local ICON = "Interface\\AddOns\\RCLootCouncil_PriorityLoot\\Media\\logo"
 
 local function OnClick(_, button)
     if button == "LeftButton" then
