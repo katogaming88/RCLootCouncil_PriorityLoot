@@ -132,7 +132,7 @@ local UNKNOWN_TEAM_NAME = "Unknown team"
 local MAX_TEAMS = 3  -- Kat, 2026-12-22: a fourth drops the least recently used
 local TEAM_FIELDS = {
     "players", "priority", "awarded", "awardedTrack", "statusLabels",
-    "importedAt", "importedAtEpoch", "importSource",
+    "importedAt", "importedAtEpoch", "importSource", "showAll",
 }
 local TEAM_TABLES = { players = true, priority = true, awarded = true, awardedTrack = true }
 
@@ -245,6 +245,18 @@ end
 -- never call this; they read a team's saved data without switching, so awards
 -- and the loot frame stay on the raid's team (CodeRabbit on #107).
 -- Returns false when there is no such team.
+-- Whether raiders see the whole order of the team shown (#111). Set by the
+-- loot council or master looter; nil when off.
+function RCPL_Data_ShowAll()
+    return type(RCPL_DB) == "table" and RCPL_DB.showAll == true
+end
+
+function RCPL_Data_SetShowAll(on)
+    if type(RCPL_DB) ~= "table" or not RCPL_DB.team then return end
+    RCPL_DB.showAll = on and true or nil
+    StoreShown()
+end
+
 function RCPL_Data_ShowTeam(key)
     if type(key) ~= "string" or not Teams()[key] then return false end
     if RCPL_DB.team ~= key then Show(key) end
@@ -367,6 +379,14 @@ function RCPL_Data_SaveImportedData(decoded, source)
     -- hardcoded defaults.
     if type(decoded.statusLabels) == "table" then
         RCPL_DB.statusLabels = decoded.statusLabels
+    end
+
+    -- "Raiders see the whole order" (#111) rides along with the leader's
+    -- sync, so each raider follows the leader's setting; a sync without it
+    -- (an older leader) means off, as before. A Raid Hub export or the Sync
+    -- app never carries it, so a re-import keeps the team's setting.
+    if source == "sync" then
+        RCPL_DB.showAll = decoded.showAll == true or nil
     end
 
     -- A player's BiS picks aren't track-specific, so a plain per-player

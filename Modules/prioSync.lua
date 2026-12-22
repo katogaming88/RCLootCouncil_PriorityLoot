@@ -127,6 +127,8 @@ local function CurrentPayload(key)
     for _ in pairs(priority) do priorityCount = priorityCount + 1 end
     if playerCount == 0 and priorityCount == 0 then return nil, 0, 0 end
     local payload = { players = players, priority = priority }
+    -- Only when on, so a payload from an older client still compares equal.
+    if src.showAll == true then payload.showAll = true end
     if key and key ~= RCPL_Data_TeamKey(nil) then payload.team = { id = key, name = src.name } end
     return payload, playerCount, priorityCount
 end
@@ -434,7 +436,7 @@ local warnedNotForMe = {}
 -- data changes (#99).
 local function RefreshViews()
     if RCPL_VotingPanel_Refresh then RCPL_VotingPanel_Refresh() end
-    if RCPL_PrioPreview_Refresh then RCPL_PrioPreview_Refresh() end
+    if RCPL_HubRefresh then RCPL_HubRefresh() end
 end
 
 local function OnPrioDataReceived(data, sender)

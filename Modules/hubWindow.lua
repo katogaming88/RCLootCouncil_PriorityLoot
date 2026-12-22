@@ -9,7 +9,7 @@ local RCPLAddon = RCLootCouncil_PriorityLoot
 local S = RCPL_Style
 local C = S.C
 
-local W, H        = 780, 500
+local W, H        = 900, 540
 local HEADER_H    = 52
 local NAV_W       = 168
 local PAD         = 18
@@ -109,6 +109,7 @@ end
 -- every show.
 ------------------------------------------------------------------------
 local BUILD = {}
+RCPL_HubPages = BUILD   -- pages in their own files add themselves (prioPage.lua)
 
 -- The old windows share the hub's strata and could open underneath it, so
 -- the hub steps aside for them (as the old options window did).
@@ -117,12 +118,6 @@ local function Open(show)
         frame:Hide()
         show(...)
     end
-end
-
-BUILD.prio = function(page)
-    local y = Heading(page, "Priority order", "Who is first in line for each item. This becomes a page here soon.")
-    ActionRow(page, y - 10, "Open priority order", "The priority window, with a tab per saved team",
-        Open(function() RCPL_ShowPrioPreview() end))
 end
 
 BUILD.data = function(page)
@@ -247,10 +242,37 @@ BUILD.settings = function(page)
     clearAll:SetScript("OnClick", function() StaticPopup_Show("RCPL_CLEAR_ALL") end)
     y = y - 34
 
-    Rule(page, y)
+    -- Raiders see the whole order (#111): only the loot council and master
+    -- looter see this row. Saved with the team shown and sent with the
+    -- leader's sync, so it reaches raiders from the leader.
+    local showAllY = y
+    local showAllRule = S.Solid(page, C.line, "ARTWORK")
+    showAllRule:SetPoint("TOPLEFT", PAD, y)
+    showAllRule:SetPoint("TOPRIGHT", -PAD, y)
+    showAllRule:SetHeight(1)
+    local showAllLabel = S.Text(page, "GameFontHighlight")
+    showAllLabel:SetPoint("TOPLEFT", PAD, y - 12)
+    showAllLabel:SetTextColor(unpack(C.text))
+    showAllLabel:SetText("Priority order")
+    local showAll = S.Choice(page, "Raiders see the whole order", false, function()
+        RCPL_Data_SetShowAll(not RCPL_Data_ShowAll())
+        local sync = RCPLAddon:GetModule("RCPLPrioSync", true)
+        if sync and (IsInRaid() or IsInGroup()) then
+            if sync:IsLocalPlayerLeader() then
+                sync:Broadcast("raiders see the whole order")
+            else
+                print(string.format("|cFF00FF00[RCPL]|r Saved. It reaches the raid when %s, the leader, sends"
+                    .. " the priority data.", sync:GetLeaderName() or "the leader"))
+            end
+        end
+        page.Refresh()
+    end)
+    showAll:SetPoint("TOPLEFT", COL, y - 10)
+    local showAllRow = { showAllRule, showAllLabel, showAll }
+
     local note = S.Text(page, "GameFontHighlightSmall")
-    note:SetPoint("TOPLEFT", PAD, y - 12)
-    note:SetPoint("RIGHT", page, "RIGHT", -PAD, 0)
+    local noteRule = S.Solid(page, C.line, "ARTWORK")
+    noteRule:SetHeight(1)
     note:SetWordWrap(true)
     note:SetTextColor(unpack(C.muted))
     note:SetText("Typed commands: /rcpl award <player> <item> and /rcpl unaward <player> <item>"
@@ -265,6 +287,18 @@ BUILD.settings = function(page)
         local _, name = RCPL_Data_ShownTeam()
         clearTeam:SetText(name and ("Clear " .. name) or "Clear team shown")
         clearTeam:SetEnabled(name ~= nil)
+
+        local rc = RCPLAddon.rc
+        local council = rc ~= nil and (rc.isCouncil or rc.isMasterLooter) and name ~= nil
+        for _, w in ipairs(showAllRow) do w:SetShown(council) end
+        showAll:SetOn(RCPL_Data_ShowAll())
+        local noteY = council and showAllY - 34 or showAllY
+        noteRule:ClearAllPoints()
+        noteRule:SetPoint("TOPLEFT", PAD, noteY)
+        noteRule:SetPoint("TOPRIGHT", -PAD, noteY)
+        note:ClearAllPoints()
+        note:SetPoint("TOPLEFT", PAD, noteY - 12)
+        note:SetPoint("RIGHT", page, "RIGHT", -PAD, 0)
     end
 end
 
@@ -375,6 +409,46 @@ local function Build()
     close:SetScript("OnLeave", function() x:SetTextColor(unpack(C.muted)) end)
     close:SetScript("OnClick", function() frame:Hide() end)
 
+    -- Raid team: which saved team's order the raid uses (#111). The leader
+    -- (or anyone ungrouped) can change it; it is sent to the group.
+    local teamBtn = S.Button(head, 160, 26, "")
+    teamBtn:SetPoint("RIGHT", close, "LEFT", -10, 0)
+    local teamLabel = S.Text(head, "GameFontHighlightSmall", "RIGHT")
+    teamLabel:SetPoint("RIGHT", teamBtn, "LEFT", -8, 0)
+    teamLabel:SetTextColor(unpack(C.muted))
+    teamLabel:SetText("Raid team")
+    teamBtn:SetScript("OnClick", function(self)
+        local teams = RCPL_Data_Teams()
+        if MenuUtil and MenuUtil.CreateContextMenu then
+            MenuUtil.CreateContextMenu(self, function(_, root)
+                for _, team in ipairs(teams) do
+                    root:CreateRadio(team.name,
+                        function() return RCPL_Data_ShownTeam() == team.key end,
+                        function() RCPL_UseTeamForRaid(team.key) end)
+                end
+            end)
+        else
+            -- No menu API: step to the next team.
+            local shown = RCPL_Data_ShownTeam()
+            for i, team in ipairs(teams) do
+                if team.key == shown then
+                    RCPL_UseTeamForRaid((teams[i + 1] or teams[1]).key)
+                    return
+                end
+            end
+        end
+    end)
+    function frame.RefreshTeam()
+        local _, name = RCPL_Data_ShownTeam()
+        local show = name ~= nil
+        teamBtn:SetShown(show)
+        teamLabel:SetShown(show)
+        if not show then return end
+        teamBtn:SetText(name .. "  v")
+        teamBtn:SetWidth(math.max(120, teamBtn.label:GetStringWidth() + 28))
+        teamBtn:SetEnabled(RCPL_CanChooseRaidTeam() and #RCPL_Data_Teams() > 1)
+    end
+
     -- Side menu
     local nav = CreateFrame("Frame", nil, frame)
     nav:SetPoint("TOPLEFT", 1, -HEADER_H - 1)
@@ -415,7 +489,7 @@ local function Build()
 end
 
 -- Opens the window on a page ("prio", "data", "awards", "versions",
--- "settings" or "log"; the last page shown by default). With no page and
+-- "settings" or "log"; the last page shown, else Priority order). With no page and
 -- the window already open, closes it, so /rcpl and the minimap button toggle.
 function RCPL_ShowHub(key)
     if not frame then Build() end
@@ -423,7 +497,7 @@ function RCPL_ShowHub(key)
         frame:Hide()
         return
     end
-    key = (key and BUILD[key]) and key or current or "data"
+    key = (key and BUILD[key]) and key or current or "prio"
 
     local page = frame.pages[key]
     if not page then
@@ -440,6 +514,13 @@ function RCPL_ShowHub(key)
     end
     current = key
     frame.subtitle:SetText(SubtitleText())
+    frame.RefreshTeam()
     if page.Refresh then page.Refresh() end
     frame:Show()
+end
+
+-- Redraws an open window after the team shown or its data changed: the
+-- header and the page on screen (prioSync.lua calls it after a sync).
+function RCPL_HubRefresh()
+    if frame and frame:IsShown() then RCPL_ShowHub(current) end
 end

@@ -34,10 +34,10 @@ Modules\lootFrame.lua
 Modules\importFrame.lua
 Modules\prioSync.lua
 Modules\prioSyncStatusFrame.lua
-Modules\prioPreviewFrame.lua
 Modules\awardsFrame.lua
 Modules\versionCheckFrame.lua
 Modules\hubWindow.lua
+Modules\prioPage.lua
 Modules\greatVault.lua
 Modules\characterStats.lua
 Modules\bonusRollHistory.lua
