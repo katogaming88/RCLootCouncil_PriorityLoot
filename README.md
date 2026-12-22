@@ -63,10 +63,10 @@ A World of Warcraft addon (patch **12.1.5 – Midnight**) that integrates with [
 | `/rcpl reset` | Clear the priority data of the team shown. `/rcpl reset all` clears every team's. |
 | `/rcpl version` | Open the version checker -- shows your own version immediately; Guild/Group buttons trigger the actual poll (never an automatic one, matching base RCLootCouncil's own version checker). Aliases: `ver`, `v`. |
 | `/rcpl version guild` | Same window, but also fires the guild poll immediately -- a shortcut for chat-only workflows. |
-| `/rcpl window <mode>` | Which voting window opens: `replace` (ours only, the default), `alongside` (both) or `off` (RCLootCouncil's only). With no mode, says the current one. Also a button in the Options window. |
+| `/rcpl window <mode>` | Which voting window opens: `replace` (ours only, the default), `alongside` (both) or `off` (RCLootCouncil's only). With no mode, says the current one. Also on the Settings page of the Raid Hub window. |
 | `/rcpl debug` | Toggle debug logging on or off. Persisted across sessions in `RCPL_DB.debug`. Accepts `on`, `off`, `1`, `0`. |
-| `/rcpl log` | Open the in-memory log window. Subcommands: `dump` (prints to chat), `clear` (empties the buffer). |
-| `/rcpl` | Open the Options panel -- a button per action that opens a window or fires immediately, no typed arguments needed (Import, Broadcast, Sync, Priority Preview, Season Awards, Sync Status, Version Checker, Check Group Now, Toggle Debug Logging, Open Log). Commands needing typed arguments or that are destructive (`reset`, `award`, `unaward`) are listed as reference text only, not buttons. The Import button only shows for council/ML, the current raid/party leader, or anyone ungrouped -- the same people the import window itself would actually let through. |
+| `/rcpl log` | Open the Log page of the Raid Hub window. Subcommands: `dump` (prints to chat), `clear` (empties the buffer). |
+| `/rcpl` | Open (or close) the Raid Hub window, also from the minimap button. A side menu holds Priority order, Priority data (Import, Send to everyone, Ask the group, Who has it), Season awards, Addon versions, Settings (voting window, minimap button, debug logging, clearing saved data) and Log. Import is only enabled for council/ML, the current raid/party leader, or anyone ungrouped -- the same people the import window itself lets through. |
 
 ### Logging
 

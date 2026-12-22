@@ -61,7 +61,7 @@ read_globals = {
     "C_AddOns", "IsAddOnLoaded", "GetAddOnMetadata",
     "GetNumGuildMembers", "GetGuildRosterInfo",
     "C_WeeklyRewards", "GetSpecialization", "GetSpecializationInfo", "CONFIRMATION_PROMPT_BONUS_ROLL", "C_CurrencyInfo", "C_ItemUpgrade", "C_DateAndTime", "C_Item", "hooksecurefunc", "GetNormalizedRealmName",
-    "IsAltKeyDown", "GameFontHighlightSmall", "IsModifiedClick", "HandleModifiedItemClick",
+    "IsAltKeyDown", "RAID_CLASS_COLORS", "GameFontHighlightSmall", "IsModifiedClick", "HandleModifiedItemClick",
 }
 
 -- ── Globals defined by this addon --------------------------------------------
@@ -107,7 +107,7 @@ globals = {
     "RCPL_Data_VotingWindowMode",
     "RCPL_SetVotingWindowMode",
     "RCPL_VotingPanel_AttachTo",
-    "RCPL_VoteStyle",
+    "RCPL_Style",
     "RCPL_ApplyPanelBackdrop",
     "RCPL_CreateHeaderStrip",
     "RCPL_CreateStyledTitle",
@@ -116,7 +116,7 @@ globals = {
     "RCPL_ShowPrioPreview",
     "RCPL_ShowAwardsFrame",
     "RCPL_ShowVersionCheckFrame",
-    "RCPL_ShowOptionsFrame",
+    "RCPL_ShowHub",
     "RCPL_SetMinimapButtonShown",
     "RCPL_OnAddonCompartmentClick",
     "RCPL_OnAddonCompartmentEnter",
