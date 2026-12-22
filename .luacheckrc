@@ -90,6 +90,7 @@ globals = {
     "RCPL_Data_Teams",
     "RCPL_Data_TeamImportedAt",
     "RCPL_Data_Team",
+    "RCPL_Data_SyncIsForMe",
     "RCPL_PrioPreview_Refresh",
     "RCPL_VotingPanel_Refresh",
     "RCPL_Data_MarkAwarded",
