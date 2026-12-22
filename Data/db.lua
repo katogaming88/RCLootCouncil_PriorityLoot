@@ -264,6 +264,28 @@ function RCPL_Data_Team(key)
     return type(key) == "string" and Teams()[key] or nil
 end
 
+-- Whether a priority sync is for this player (#105): they are on that team
+-- (their "Name-Realm" is a key in players), or they vote or award on it
+-- (loot council or master looter). A one-night fill-in is neither, and keeps
+-- what they had. Realm spelling can differ between the site and the game
+-- ("Area 52" and "Area52"), so spaces, apostrophes and case are ignored.
+local function NameKey(name)
+    return (name:gsub("[%s']", ""):lower())
+end
+
+function RCPL_Data_SyncIsForMe(payload, myName, onCouncil)
+    if onCouncil then return true end
+    if type(payload) ~= "table" or type(payload.players) ~= "table" or type(myName) ~= "string" then
+        return false
+    end
+    if payload.players[myName] ~= nil then return true end
+    local mine = NameKey(myName)
+    for name in pairs(payload.players) do
+        if type(name) == "string" and NameKey(name) == mine then return true end
+    end
+    return false
+end
+
 -- Every saved team as { key, name }, by name.
 function RCPL_Data_Teams()
     local list = {}

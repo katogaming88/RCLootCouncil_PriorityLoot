@@ -429,6 +429,9 @@ local lastWarnedLocalDiffPayload = nil
 
 -- Open views read the team shown when they draw; redraw them when it or its
 -- data changes (#99).
+-- Teams already told about an ignored sync (#105), so the line prints once.
+local warnedNotForMe = {}
+
 local function RefreshViews()
     if RCPL_VotingPanel_Refresh then RCPL_VotingPanel_Refresh() end
     if RCPL_PrioPreview_Refresh then RCPL_PrioPreview_Refresh() end
@@ -466,6 +469,23 @@ local function OnPrioDataReceived(data, sender)
             ))
         end
         Log.debug("Rejected prio_data from %s: not raid/party leader (leader=%s)", sender, tostring(leader))
+        return
+    end
+
+    -- Only for someone on that team, or on its loot council (#105). Council
+    -- status can arrive after the first sync of the night; the next resync
+    -- (every roster change) applies it then.
+    local onCouncil = addon.isCouncil or addon.isMasterLooter
+    if not RCPL_Data_SyncIsForMe(payload, me, onCouncil) then
+        local teamName = type(payload.team) == "table" and payload.team.name or "this team"
+        if not warnedNotForMe[key] then
+            warnedNotForMe[key] = true
+            print(string.format(
+                "|cFFFFCC00[RCLootCouncil_PriorityLoot]|r Ignored %s's priority data: you are not on that team.",
+                tostring(teamName)
+            ))
+        end
+        Log.debug("Ignored prio_data from %s: not on team %s and not on the loot council", sender, key)
         return
     end
 
