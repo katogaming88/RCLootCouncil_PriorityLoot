@@ -1,5 +1,5 @@
 -- Modules\minimapButton.lua
--- Two independent ways to reach the Options panel (Modules/optionsFrame.lua)
+-- Two independent ways to reach the Raid Hub window (Modules/hubWindow.lua)
 -- without typing /rcpl:
 --   1. A LibDataBroker/LibDBIcon minimap launcher -- also what third-party
 --      minimap button collectors (MBB, ButtonForge, etc.) auto-detect, since
@@ -14,25 +14,27 @@
 
 local RCPLAddon = RCLootCouncil_PriorityLoot
 
-local ICON = "Interface\\Icons\\INV_Misc_ScrollUnrolled03D"
+-- The W from the WGA Raid Hub logo on its blue disc, filling the round
+-- minimap button (the Go Again ring got lost at that size). Also the .toc IconTexture.
+local ICON = "Interface\\AddOns\\RCLootCouncil_PriorityLoot\\Media\\minimap"
 
 local function OnClick(_, button)
-    if button == "LeftButton" and RCPL_ShowOptionsFrame then
-        RCPL_ShowOptionsFrame()
+    if button == "LeftButton" then
+        RCPL_ShowHub()
     end
 end
 
 local function OnTooltipShow(tooltip)
     tooltip:AddLine("RCLootCouncil - Priority Loot")
-    tooltip:AddLine("|cFFCCCCCCLeft-click:|r open options", 1, 1, 1)
+    tooltip:AddLine("|cFFCCCCCCLeft-click:|r open Raid Hub", 1, 1, 1)
 end
 
 -- Addon Compartment entry points -- names must match the .toc's
 -- AddonCompartmentFunc/OnEnter/OnLeave values exactly. Signatures are fixed
 -- by Blizzard's AddonCompartmentFrame API, not ours to choose.
 function RCPL_OnAddonCompartmentClick(_, buttonName)
-    if buttonName == "LeftButton" and RCPL_ShowOptionsFrame then
-        RCPL_ShowOptionsFrame()
+    if buttonName == "LeftButton" then
+        RCPL_ShowHub()
     end
 end
 
@@ -46,7 +48,7 @@ function RCPL_OnAddonCompartmentLeave()
     GameTooltip:Hide()
 end
 
--- Public so Modules/optionsFrame.lua's checkbox can flip visibility without
+-- Public so the Settings page's checkbox (Modules/hubWindow.lua) can flip visibility without
 -- this module needing to expose the LibDBIcon instance itself.
 function RCPL_SetMinimapButtonShown(shown)
     local icon = LibStub("LibDBIcon-1.0", true)

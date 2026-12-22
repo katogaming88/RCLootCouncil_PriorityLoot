@@ -41,7 +41,7 @@ end
 local function Build()
     -- Same look as the voting window (Modules/voteWindow.lua): dark slate
     -- background, thin outline, a header strip with the blue accent line.
-    local S = RCPL_VoteStyle
+    local S = RCPL_Style
     local C = S.C
     panel = CreateFrame("Frame", "RCPLVotingPriorityPanel", RCVotingFrame.frame)
     panel:SetSize(CONTENT_W + 20, 340)

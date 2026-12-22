@@ -5,7 +5,7 @@
 ## Version: @project-version@
 ## OptionalDeps: RCLootCouncil, WGA_RaidHub_Data
 ## SavedVariables: RCPL_DB
-## IconTexture: Interface\Icons\INV_Misc_ScrollUnrolled03D
+## IconTexture: Interface\AddOns\RCLootCouncil_PriorityLoot\Media\minimap
 ## AddonCompartmentFunc: RCPL_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: RCPL_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: RCPL_OnAddonCompartmentLeave
@@ -37,7 +37,7 @@ Modules\prioSyncStatusFrame.lua
 Modules\prioPreviewFrame.lua
 Modules\awardsFrame.lua
 Modules\versionCheckFrame.lua
-Modules\optionsFrame.lua
+Modules\hubWindow.lua
 Modules\greatVault.lua
 Modules\characterStats.lua
 Modules\bonusRollHistory.lua

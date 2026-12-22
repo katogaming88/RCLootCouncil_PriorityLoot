@@ -21,16 +21,9 @@ local L = LibStub("AceLocale-3.0"):GetLocale("RCLootCouncil")
 
 local Log = RCPL_Log or { debug = function() end, warn = function() end }
 
--- New site's dark palette (WGA Raid Hub revamp).
-local C = {
-    canvas  = { 0.043, 0.055, 0.075, 0.97 },
-    surface = { 0.075, 0.094, 0.125, 1 },
-    raised  = { 0.102, 0.125, 0.161, 1 },
-    line    = { 0.129, 0.157, 0.200, 1 },
-    blue    = { 0.357, 0.612, 0.961, 1 },
-    text    = { 0.902, 0.922, 0.949, 1 },
-    muted   = { 0.55, 0.60, 0.67, 1 },
-}
+-- Palette and drawing helpers shared with the Raid Hub window (Modules/frameStyle.lua).
+local C, Solid, Outline, Text = RCPL_Style.C, RCPL_Style.Solid, RCPL_Style.Outline, RCPL_Style.Text
+local StyleScrollBar = RCPL_Style.StyleScrollBar
 
 local ROW_H   = 28
 local WIDTH   = 832
@@ -85,27 +78,6 @@ local versionWarned = false
 
 local function Paint(tex, color) tex:SetColorTexture(unpack(color)) end
 
-local function Solid(parent, color, layer)
-    local t = parent:CreateTexture(nil, layer or "BACKGROUND")
-    Paint(t, color)
-    return t
-end
-
--- 1px outline around a frame, drawn as four thin textures.
-local function Outline(f, color)
-    local top = Solid(f, color, "BORDER"); top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetHeight(1)
-    local bot = Solid(f, color, "BORDER"); bot:SetPoint("BOTTOMLEFT"); bot:SetPoint("BOTTOMRIGHT"); bot:SetHeight(1)
-    local lft = Solid(f, color, "BORDER"); lft:SetPoint("TOPLEFT"); lft:SetPoint("BOTTOMLEFT"); lft:SetWidth(1)
-    local rgt = Solid(f, color, "BORDER"); rgt:SetPoint("TOPRIGHT"); rgt:SetPoint("BOTTOMRIGHT"); rgt:SetWidth(1)
-end
-
-local function Text(parent, font, justify)
-    local fs = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlight")
-    fs:SetJustifyH(justify or "LEFT")
-    fs:SetWordWrap(false)
-    return fs
-end
-
 -- Flat button. primary = brand blue fill with dark text, else neutral grey.
 local function Button(parent, w, h, label, primary)
     local b = CreateFrame("Button", nil, parent)
@@ -127,33 +99,6 @@ local function Button(parent, w, h, label, primary)
     function b:SetText(t) self.label:SetText(t) end
     return b
 end
-
--- Flat scroll bar to match the window: no arrow buttons, a thin track and a
--- muted thumb, in place of WoW's stone-and-gold one.
-local function StyleScrollBar(scroll)
-    local bar = scroll.ScrollBar
-    if not bar then return end
-    for _, b in ipairs({ bar.ScrollUpButton, bar.ScrollDownButton }) do
-        b:SetAlpha(0)
-        b:EnableMouse(false)
-    end
-    bar:ClearAllPoints()
-    bar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 14, 0)
-    bar:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 14, 0)
-    bar:SetWidth(6)
-    local track = Solid(bar, C.line)
-    track:SetAllPoints()
-    local thumb = bar:GetThumbTexture()
-    if thumb then
-        thumb:SetColorTexture(unpack(C.muted))
-        thumb:SetSize(6, 40)
-    end
-end
-
--- The Full Priority Order panel (Modules/votingPriorityPanel.lua) draws with
--- the same palette and helpers; it reads this when it is built, which is
--- after this file has loaded.
-RCPL_VoteStyle = { C = C, Solid = Solid, Outline = Outline, StyleScrollBar = StyleScrollBar }
 
 local function Tooltip(owner, title, lines)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
