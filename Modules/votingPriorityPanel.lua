@@ -170,16 +170,17 @@ local function Refresh()
                 end
                 -- Unranked Sidegrade raiders (WGA-Raid-Hub#1553), so the
                 -- council can still favor them over a Pass.
+                -- The label on its own line, then one raider per line like
+                -- the ranked list, so a long list wraps tidily (#104).
                 if sideNames then
-                    local names = {}
+                    add("  |cFF999999" .. sideLabel .. ":|r")
                     for _, playerName in ipairs(sideNames) do
                         if next(present) and not present[ShortName(playerName)] then
-                            names[#names + 1] = "|cFF666666" .. ShortName(playerName) .. "|r"
+                            add("    |cFF666666" .. ShortName(playerName) .. "|r")
                         else
-                            names[#names + 1] = "|cFFe6ebf2" .. ShortName(playerName) .. "|r"
+                            add("    |cFFe6ebf2" .. ShortName(playerName) .. "|r")
                         end
                     end
-                    add("  |cFF999999" .. sideLabel .. ":|r " .. table.concat(names, ", "))
                 end
                 add("")
             end
