@@ -132,7 +132,7 @@ local UNKNOWN_TEAM_NAME = "Unknown team"
 local MAX_TEAMS = 3  -- Kat, 2026-12-22: a fourth drops the least recently used
 local TEAM_FIELDS = {
     "players", "priority", "awarded", "awardedTrack", "statusLabels",
-    "importedAt", "importedAtEpoch", "importSource",
+    "importedAt", "importedAtEpoch", "importSource", "showAll",
 }
 local TEAM_TABLES = { players = true, priority = true, awarded = true, awardedTrack = true }
 
@@ -239,6 +239,34 @@ function RCPL_Data_BeforeLogout()
     if RCPL_DB.team then
         for _, field in ipairs(TEAM_FIELDS) do RCPL_DB[field] = nil end
     end
+end
+
+-- Whether raiders see the whole order of the team shown (#111). Set by the
+-- leader (on the loot council or master looter); nil when off. It travels
+-- as its own sync message, never inside the priority data, so an older
+-- client's copy of that data still matches.
+function RCPL_Data_ShowAll()
+    return type(RCPL_DB) == "table" and RCPL_DB.showAll == true
+end
+
+function RCPL_Data_SetShowAll(on)
+    if type(RCPL_DB) ~= "table" or not RCPL_DB.team then return end
+    RCPL_DB.showAll = on and true or nil
+    StoreShown()
+end
+
+-- The same for a saved team by key, from the leader's sync. False when
+-- that team is not saved here.
+function RCPL_Data_SetTeamShowAll(key, on)
+    if type(RCPL_DB) ~= "table" then return false end
+    if key == RCPL_DB.team then
+        RCPL_Data_SetShowAll(on)
+        return true
+    end
+    local entry = type(key) == "string" and Teams()[key]
+    if not entry then return false end
+    entry.showAll = on and true or nil
+    return true
 end
 
 -- Shows a saved team's data: the group leader's team. The /rcpl prio tabs

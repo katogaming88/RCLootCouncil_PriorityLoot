@@ -61,7 +61,7 @@ read_globals = {
     "C_AddOns", "IsAddOnLoaded", "GetAddOnMetadata",
     "GetNumGuildMembers", "GetGuildRosterInfo",
     "C_WeeklyRewards", "GetSpecialization", "GetSpecializationInfo", "CONFIRMATION_PROMPT_BONUS_ROLL", "C_CurrencyInfo", "C_ItemUpgrade", "C_DateAndTime", "C_Item", "hooksecurefunc", "GetNormalizedRealmName",
-    "IsAltKeyDown", "RAID_CLASS_COLORS", "GameFontHighlightSmall", "IsModifiedClick", "HandleModifiedItemClick",
+    "IsAltKeyDown", "RAID_CLASS_COLORS", "MenuUtil", "GameFontHighlightSmall", "IsModifiedClick", "HandleModifiedItemClick",
 }
 
 -- ── Globals defined by this addon --------------------------------------------
@@ -91,7 +91,13 @@ globals = {
     "RCPL_Data_TeamImportedAt",
     "RCPL_Data_Team",
     "RCPL_Data_SyncIsForMe",
-    "RCPL_PrioPreview_Refresh",
+    "RCPL_Data_ShowAll",
+    "RCPL_Data_SetShowAll",
+    "RCPL_Data_SetTeamShowAll",
+    "RCPL_HubRefresh",
+    "RCPL_HubPages",
+    "RCPL_CanChooseRaidTeam",
+    "RCPL_UseTeamForRaid",
     "RCPL_VotingPanel_Refresh",
     "RCPL_Data_MarkAwarded",
     "RCPL_Data_UnmarkAwarded",
@@ -113,7 +119,6 @@ globals = {
     "RCPL_CreateStyledTitle",
     "RCPL_CreateStyledButton",
     "RCPL_ShowImportFrame",
-    "RCPL_ShowPrioPreview",
     "RCPL_ShowAwardsFrame",
     "RCPL_ShowVersionCheckFrame",
     "RCPL_ShowHub",

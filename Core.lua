@@ -291,7 +291,7 @@ SlashCmdList["RCPL"] = function(input)
     elseif cmd == "import" then
         RCPL_ShowImportFrame()
     elseif cmd == "prio" then
-        RCPL_ShowPrioPreview()
+        RCPL_ShowHub("prio")
     elseif cmd == "reset" then
         if rest == "all" then
             RCPL_Data_ResetData(true)
