@@ -14,8 +14,8 @@
 
 local RCPLAddon = RCLootCouncil_PriorityLoot
 
--- The WGA Raid Hub logo on a dark coin, pulled in from the edge so a
--- round minimap crop keeps the ring. Also the .toc IconTexture.
+-- The W from the WGA Raid Hub logo on its blue disc, filling the round
+-- minimap button (the Go Again ring got lost at that size). Also the .toc IconTexture.
 local ICON = "Interface\\AddOns\\RCLootCouncil_PriorityLoot\\Media\\minimap"
 
 local function OnClick(_, button)
