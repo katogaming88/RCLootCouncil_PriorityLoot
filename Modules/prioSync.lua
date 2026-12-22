@@ -37,6 +37,9 @@ local COMMAND_DATA        = "prio_data"
 local COMMAND_REQUEST     = "prio_request"
 local COMMAND_STATUS_REQ  = "prio_status_req"
 local COMMAND_STATUS_REPL = "prio_status_repl"
+-- "Raiders see the whole order" (#111): its own message, after the data, so
+-- the data an older client compares stays the same and it just ignores this.
+local COMMAND_SHOW_ALL    = "prio_show_all"
 local ROSTER_DEBOUNCE     = 3   -- seconds
 local STATUS_TIMEOUT      = 10  -- seconds, matches Core.lua's own version-check timeout
 
@@ -127,8 +130,6 @@ local function CurrentPayload(key)
     for _ in pairs(priority) do priorityCount = priorityCount + 1 end
     if playerCount == 0 and priorityCount == 0 then return nil, 0, 0 end
     local payload = { players = players, priority = priority }
-    -- Only when on, so a payload from an older client still compares equal.
-    if src.showAll == true then payload.showAll = true end
     if key and key ~= RCPL_Data_TeamKey(nil) then payload.team = { id = key, name = src.name } end
     return payload, playerCount, priorityCount
 end
@@ -216,7 +217,9 @@ function RCPLSync:Broadcast(reason, silent)
         end
     end
     self:Send("group", COMMAND_DATA, payload)
+    self:Send("group", COMMAND_SHOW_ALL, payload.team and payload.team.id or RCPL_DB.team, RCPL_Data_ShowAll())
     Log.debug("Broadcast sent (%s): %d player(s), %d priority item(s)", tostring(reason), playerCount, priorityCount)
+    return true
 end
 
 -- Asks whoever else in the group already has data to (re-)send it -- covers
@@ -522,6 +525,18 @@ local function OnPrioDataReceived(data, sender)
     Log.debug("Applied prio_data from %s: %d player(s), %d priority item(s)", sender, playerCount, priorityCount)
 end
 
+-- Only the leader's setting counts, the same rule as the data. A team not
+-- saved here (a fill-in, #105) is left alone.
+local function OnShowAllReceived(data, sender)
+    if sender == addon.Utils:UnitName("player") or sender ~= GetGroupLeaderName() then return end
+    local key, on = data[1], data[2]
+    if type(key) ~= "string" then return end
+    local team = RCPL_Data_Team(key)
+    if not team or (team.showAll == true) == (on == true) then return end
+    if RCPL_Data_SetTeamShowAll(key, on == true) then RefreshViews() end
+    Log.debug("Raiders see the whole order for team %s: %s (from %s)", key, tostring(on), sender)
+end
+
 local function OnPrioRequestReceived(_, sender)
     if sender == addon.Utils:UnitName("player") then return end
     RCPLSync:Broadcast("requested by " .. tostring(sender), true)
@@ -598,6 +613,7 @@ function RCPLSync:OnInitialize()
         [COMMAND_REQUEST]     = function(data, sender) OnPrioRequestReceived(data, sender) end,
         [COMMAND_STATUS_REQ]  = function(data, sender, command, distri) OnStatusRequestReceived(data, sender, command, distri) end,
         [COMMAND_STATUS_REPL] = function(data, sender) OnStatusReplyReceived(data, sender) end,
+        [COMMAND_SHOW_ALL]    = function(data, sender) OnShowAllReceived(data, sender) end,
     })
     Log.debug("prioSync initialized on prefix %s", PREFIX)
 end

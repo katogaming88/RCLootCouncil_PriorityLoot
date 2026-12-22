@@ -60,8 +60,7 @@ end
 function RCPL_UseTeamForRaid(key)
     if not RCPL_CanChooseRaidTeam() or not RCPL_Data_ShowTeam(key) then return end
     local sync = RCPLAddon:GetModule("RCPLPrioSync", true)
-    local sent = sync ~= nil and (IsInRaid() or IsInGroup())
-    if sent then sync:Broadcast("raid team chosen") end
+    local sent = sync ~= nil and (IsInRaid() or IsInGroup()) and sync:Broadcast("raid team chosen") == true
     local _, name = RCPL_Data_ShownTeam()
     print(string.format("|cFF00FF00[RCPL]|r The raid uses %s's priority order%s.",
         tostring(name), sent and ", sent to the group" or ""))
@@ -268,7 +267,6 @@ RCPL_HubPages.prio = function(page)
 
     -- Empty state: no data at all for the team.
     local empty = S.Text(page, "GameFontHighlight")
-    empty:SetPoint("TOPLEFT", PAD + 4, -56)
     empty:SetTextColor(unpack(C.muted))
     local emptyBtn = S.Button(page, 200, 26, "Go to Priority data")
     emptyBtn:SetPoint("TOPLEFT", empty, "BOTTOMLEFT", 0, -12)
@@ -334,10 +332,10 @@ RCPL_HubPages.prio = function(page)
         -- Notice
         local top = -36
         if viewKey then
-            local name = src.name or viewKey
+            local name = (src.name or viewKey) .. (src.importedAt and (", imported " .. src.importedAt) or "")
             if RCPL_CanChooseRaidTeam() then
                 noticeText:SetText(string.format("Looking at %s. Loot uses %s until you change it.", name, raidName or "?"))
-                useBtn:SetText("Use " .. name .. " for this raid")
+                useBtn:SetText("Use " .. (src.name or viewKey) .. " for this raid")
                 useBtn:SetWidth(useBtn.label:GetStringWidth() + 28)
                 useBtn:Show()
             else
@@ -361,6 +359,8 @@ RCPL_HubPages.prio = function(page)
         right:SetShown(hasData)
         empty:SetShown(not hasData)
         emptyBtn:SetShown(not hasData)
+        empty:ClearAllPoints()
+        empty:SetPoint("TOPLEFT", PAD + 4, top - 20)
         if not hasData then
             empty:SetText(raidKey and "No priority order saved for this team yet." or "No priority data yet.")
             return

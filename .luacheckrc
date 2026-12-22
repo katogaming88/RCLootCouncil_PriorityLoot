@@ -93,6 +93,7 @@ globals = {
     "RCPL_Data_SyncIsForMe",
     "RCPL_Data_ShowAll",
     "RCPL_Data_SetShowAll",
+    "RCPL_Data_SetTeamShowAll",
     "RCPL_HubRefresh",
     "RCPL_HubPages",
     "RCPL_CanChooseRaidTeam",

@@ -254,20 +254,20 @@ BUILD.settings = function(page)
     showAllLabel:SetPoint("TOPLEFT", PAD, y - 12)
     showAllLabel:SetTextColor(unpack(C.text))
     showAllLabel:SetText("Priority order")
+    -- Only the leader can change it while grouped: the leader's sync is what
+    -- raiders follow, and it would put anyone else's change back.
     local showAll = S.Choice(page, "Raiders see the whole order", false, function()
+        if not RCPL_CanChooseRaidTeam() then return end
         RCPL_Data_SetShowAll(not RCPL_Data_ShowAll())
         local sync = RCPLAddon:GetModule("RCPLPrioSync", true)
-        if sync and (IsInRaid() or IsInGroup()) then
-            if sync:IsLocalPlayerLeader() then
-                sync:Broadcast("raiders see the whole order")
-            else
-                print(string.format("|cFF00FF00[RCPL]|r Saved. It reaches the raid when %s, the leader, sends"
-                    .. " the priority data.", sync:GetLeaderName() or "the leader"))
-            end
-        end
+        if sync and (IsInRaid() or IsInGroup()) then sync:Broadcast("raiders see the whole order") end
         page.Refresh()
     end)
     showAll:SetPoint("TOPLEFT", COL, y - 10)
+    local showAllNote = S.Text(page, "GameFontHighlightSmall")
+    showAllNote:SetPoint("LEFT", showAll, "RIGHT", 10, 0)
+    showAllNote:SetTextColor(unpack(C.muted))
+    showAllNote:SetText("Only the raid leader can change this")
     local showAllRow = { showAllRule, showAllLabel, showAll }
 
     local note = S.Text(page, "GameFontHighlightSmall")
@@ -292,6 +292,9 @@ BUILD.settings = function(page)
         local council = rc ~= nil and (rc.isCouncil or rc.isMasterLooter) and name ~= nil
         for _, w in ipairs(showAllRow) do w:SetShown(council) end
         showAll:SetOn(RCPL_Data_ShowAll())
+        local canChange = RCPL_CanChooseRaidTeam()
+        showAll:SetAlpha(canChange and 1 or 0.5)
+        showAllNote:SetShown(council and not canChange)
         local noteY = council and showAllY - 34 or showAllY
         noteRule:ClearAllPoints()
         noteRule:SetPoint("TOPLEFT", PAD, noteY)
