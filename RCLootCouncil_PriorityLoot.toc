@@ -5,7 +5,7 @@
 ## Version: @project-version@
 ## OptionalDeps: RCLootCouncil, WGA_RaidHub_Data
 ## SavedVariables: RCPL_DB
-## IconTexture: Interface\AddOns\RCLootCouncil_PriorityLoot\Media\logo
+## IconTexture: Interface\AddOns\RCLootCouncil_PriorityLoot\Media\minimap
 ## AddonCompartmentFunc: RCPL_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: RCPL_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: RCPL_OnAddonCompartmentLeave
