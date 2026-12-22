@@ -1,6 +1,6 @@
 # Design: RCPL as its own loot council
 
-Status: draft, 2026-12-18. Decision already made: staged, RCLC stays underneath until a team has run a full raid night on our own engine (see ROADMAP).
+Status: draft, 2026-12-18, updated 2026-12-22 with the mockup review. Decision already made: staged, RCLC stays underneath until a team has run a full raid night on our own engine (see ROADMAP).
 
 ## Why
 
@@ -46,9 +46,13 @@ Council members (names, assistants, guild rank), who can open the window, who ca
 
 The engine choice lives in the ruleset, so one switch moves the whole raid.
 
+Updated 2026-12-22: the settings belong to the team and come from Raid Hub; the leader's addon still sends them to the raid. Auto-pass is a per-raider setting, not part of the ruleset. See "Decisions from the mockup review".
+
 ## Mixed raids
 
 If the leader picks `rcpl`, everyone must run a compatible version. The ruleset message is followed by a hello/ack round. If any council member or any raider is missing or too old, the leader sees who and the raid stays on `rclc`. No half-switched raids. (Open question below: whether raiders without the addon can use Blizzard's own roll UI.)
+
+Updated 2026-12-22: an older version only blocks the switch when what changed matters ("Too old to join" vs "Older, still works"). See "Decisions from the mockup review".
 
 ## Stages
 
@@ -66,7 +70,7 @@ Each stage ships alone, behind the engine setting, and leaves RCLC working.
 
 - Pure reducer and envelope code gets busted specs, like `spec/*_spec.lua` today.
 - A loopback harness runs two or three fake clients in one process, with an option to drop and reorder messages. Most S1 to S3 bugs are message bugs.
-- A preview mode with fake items so officers can try a session outside a raid.
+- A test run (`/rh test`) with starter items and pretend raiders so officers can try a session outside a raid. See "Slash commands and test runs" below.
 - Real checks: one test group on the PTR before any live team.
 
 ## Season upkeep
@@ -120,6 +124,84 @@ EllesmereUI ships its own loot council (Simple Loot Council, v1.5.0, about 52k l
 | S4 | History import from other loot addons by CSV (comma or semicolon, since a paste into the game loses tabs). |
 
 **Later, after go-live: be a data source for other councils.** Ellesmere SLC fills its Wishlist and Sim columns from another addon, picked in a setting: wowutils (`WowUtilsAPI.GetWishlist`, `GetDroptimizers`), wowaudit or Guilds of WoW. If WGA Raid Hub exposed a small public function for its priority data, guilds on Ellesmere could use it without our engine. That needs the SLC author to add us as a source. Revisit when the addon work starts; it does not change S0 to S4.
+
+## Decisions from the mockup review (2026-12-22)
+
+Kat reviewed full mockups of the addon, drawn in the site's look (blue and ember buttons, Onest). These rules came out of that review. Where they differ from the sections above, these win.
+
+Wording: "collector" is whoever gathers the loot. Retail has no master looter; "loot master" above means the same person.
+
+### Group loot and the collector
+
+- The collector rolls on every tradeable drop: Need if allowed, else Transmog, else Greed. Everyone else's addon passes on Blizzard's roll popup and hides it. This is built in, not a setting. Like RCLC's `GroupLoot.lua`, legendaries and untradeable items (toys, hearthstones) are left for everyone to roll on.
+- Passing on Blizzard's roll is not passing in the council. Raiders still answer every item in the loot window.
+- Who collects is a team setting: "The group leader" or "This person, whenever they're in the raid". If that person is missing, or their addon can't join, the group leader collects. Changed in Settings only.
+- Raiders only pass to a collector in their own guild (like RCLC's guild group check).
+- BoEs drop from trash and skip Blizzard's rolls. The addon reminds the looter to file the BoE found form on Raid Hub first, then deposit the item in the guild bank. This is WGA's way, built in; a team setting can come when other guilds use the addon.
+
+### Settings
+
+- Loot council settings belong to the team and are kept on Raid Hub. Sync carries them to every officer, both ways, and the newest change wins. They can be changed in game or on the site.
+- Sync runs all the time. The wait is WoW: it saves addon data only on logout or `/reload`, and loads new data only at login or `/reload`. Never word it as "the next time Sync runs".
+- The loot council page has three tabs:
+  - **Council:** guild ranks plus people added by name (typed, or picked from the group or the guild list), the voting switches, and the enchanter list.
+  - **Sessions and loot:** when to use the loot council, time to answer (0:30 to 5:00), what happens when time runs out, the session, chat and trade switches, random rolls, and who collects.
+  - **Answer buttons:** a button set per item type (all gear, tier armor, pets and mounts, cosmetics, more can be added). Each button has a color, "needs a note", and what it counts as.
+- When to use: a popup when the leader joins or forms a raid group or enters a raid, or always on when I lead, or off.
+- Per raider, not per team: "Gear you can't use" is Pass, Pass unless it's a new appearance, or Never. Tier tokens for another class always pass. Mounts, pets and toys never pass.
+- Window and sounds, and Data and Sync, are per computer.
+
+### Ready checks, versions and old data
+
+- No messages when people join the group or zone in. Checks ride the leader's Blizzard ready checks: one hello, one reply each.
+- Raid setup opens once, at the first ready check after the loot council is on, and only if someone can't join. Later ready checks give a chat line per new problem. Late joiners show as "No addon found" in the council window.
+- An older version is a problem only if what changed matters: "Too old to join" when the messages changed, "Older, still works" when it only lacks a newer feature.
+- The hello carries each addon's Raid Hub data time. The council uses the newest copy: that addon sends the ranks for the items in the session, so the whole council sees the same ranks, with a line naming whose addon they came from. Anyone whose data is older than a raid member's gets a chat line to `/reload`.
+- Version notices come from the same hellos, once per login.
+
+### Loot window (raiders)
+
+- An answer locks once it is sent.
+- Notes are an icon button. An answer can need a note (Offspec by default); the loot window says so, and the answer can't be sent without one.
+- Running out of time gives its own status, "Didn't answer in time", not Pass. The council can still award to them. A setting can keep waiting instead.
+- While the game blocks addon messages (a boss fight), the answer shows "Waiting to send" and the time to answer pauses for everyone.
+- After a reload or a disconnect the loot window comes back with what is left.
+
+### Council window
+
+- Award menu: to the raider, for disenchant (to an enchanter in the raid; counts as nobody's loot), to the guild bank (the collector keeps it and deposits it), or for free (goes to the raider but does not count toward their loot or priority). Also: change a raider's answer (shown as "Changed by" that officer), ask a raider again, and undo the last award.
+- Recent loot on hover: the last 30 days, same slot marked, bonus rolls included.
+- Rolls: "Roll for everyone" has the addon roll 1 to 100 for each raider (the RCLC way); "Ask raiders to roll" has them roll in game. A setting adds random rolls when a session starts.
+- Votes: everyone watching sees counts. Names show on hover to the council only, if Settings allow.
+- A "Your answers" tab lets council members answer for their own characters without leaving the window.
+- Watch mode (a setting) lets the whole raid see the council window without voting. Priority and sims stay hidden except the raider's own row. Raiders only ever see their own priority rank.
+- Awards can be posted in raid chat (a setting).
+
+### Sessions
+
+- When a boss dies, the session window opens by itself for the collector: tick what goes up, hold items for later, add items from bags, then start now or let it start by itself. `/rh session` opens it again if it was closed.
+- A new raid leader gets a popup to keep the loot council on. The collector setting stays as set, and an open session carries on.
+- If the collector goes offline, the open session keeps going and the items in their bags wait for them. The raid leader picks who collects from the next boss; if nobody picks, the leader does.
+
+### Trades
+
+- Trades are paused until a boss's items are all awarded. The collector and the raider both see why.
+- Awarded items go into the trade window by themselves when either side opens a trade, up to 6 at a time.
+- An item counts as traded only when the game says the trade finished, the item has left the collector's bags, and the winner's addon sees it arrive.
+- If a trade is cancelled or closed, chat says the item is still in your bags. Reminders come at 30 and 10 minutes left on the 2-hour trade timer. Leaving the group or logging out with items still owed asks first. The winner sees "Owed to you" on the loot window and hub until the item lands.
+- Named problems, each with a fix: looted by the winner (no trade needed), a different copy traded (item level or bonuses), traded to the wrong character.
+- History keeps who awarded it and when, council votes (N of M), answer changes, the note and the trade time. Export as CSV or JSON. Raid Hub already gets every award through Sync.
+
+### Slash commands and test runs
+
+- The shipped command is `/rh` (also `/raidhub`). The dev addon keeps `/wgad` until the merge.
+- Everyone: `/rh`, `/rh loot`, `/rh history`, `/rh settings`, `/rh version`. Council: `/rh council`. Collector and raid leader: `/rh start`, `/rh stop`, `/rh add`, `/rh session`, `/rh trade`, `/rh setup`.
+- `/rh add [item]` takes a shift-clicked link from bags or the Adventure Guide. `/rh add bags` adds everything in bags that can still be traded. `/rh add Name [item]` adds an item someone else has.
+- `/rh test [number]` opens a test run with starter items from the current season's raid (a tier token, a weapon, a trinket, a ring, armor), so it never starts empty, plus about 10 pretend raiders with answers, notes and priority. `/rh test group` runs it for the leader's group, marked Test. `/rh test end` ends it. Test awards never reach history, Raid Hub, raid chat or the trade window.
+
+### Minimap
+
+- A minimap button, also listed in the game's addon menu. Its tooltip shows whether the loot council is on, who collects, and items owed to you.
 
 ## Open questions
 
