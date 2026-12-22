@@ -76,14 +76,23 @@ local function Build()
     sub:SetPoint("TOP", titleText, "BOTTOM", 0, -4)
     frame.subtitle = sub
 
+    -- One tab per saved team (#99, Kat 2026-12-22): shows another team's
+    -- order, for example to compare. The group's team comes back at the next
+    -- sync. Filled in by RefreshTabs().
+    local tabRow = CreateFrame("Frame", nil, frame)
+    tabRow:SetSize(CONTENT_W, 22)
+    tabRow:SetPoint("TOP", sub, "BOTTOM", 0, -8)
+    frame.tabRow = tabRow
+    frame.tabs = {}
+
     -- Search box -- lets a player narrow ~90+ items / dozens of names down to
     -- their own entries instead of scrolling the whole list (#49). Filters by
     -- item name or player name (not boss -- RCPL_DB.priority is keyed by item
     -- ID only, no boss/encounter association ships in the export).
     local searchBox = CreateFrame("EditBox", nil, frame, "BackdropTemplate")
     searchBox:SetHeight(20)
-    searchBox:SetPoint("TOPLEFT",  sub, "BOTTOMLEFT",  0, -8)
-    searchBox:SetPoint("TOPRIGHT", sub, "BOTTOMRIGHT", 0, -8)
+    searchBox:SetPoint("TOPLEFT",  tabRow, "BOTTOMLEFT",  0, -6)
+    searchBox:SetPoint("TOPRIGHT", tabRow, "BOTTOMRIGHT", 0, -6)
     searchBox:SetBackdrop({
         bgFile   = "Interface/Buttons/WHITE8x8",
         edgeFile = "Interface/Buttons/WHITE8x8",
@@ -130,6 +139,35 @@ local function Build()
     scrollFrame:SetScrollChild(content)
     frame.content  = content
     frame.linePool = {}
+end
+
+-- The shown team's tab is filled gold; the others look like plain buttons.
+local TAB_FILL          = { 0.1, 0.1, 0.1, 0.95 }
+local TAB_FILL_SELECTED = { 0.71, 0.55, 0.15, 0.45 }
+
+local function RefreshTabs()
+    local teams = RCPL_Data_Teams()
+    local shownKey = RCPL_Data_ShownTeam()
+    local x = 0
+    for i, team in ipairs(teams) do
+        local tab = frame.tabs[i]
+        if not tab then
+            tab = RCPL_CreateStyledButton(frame.tabRow, 100, 22)
+            tab:SetScript("OnClick", function(self)
+                if RCPL_Data_ShowTeam(self.teamKey) then Populate() end
+            end)
+            frame.tabs[i] = tab
+        end
+        tab.teamKey = team.key
+        tab:SetText(team.name)
+        tab:SetWidth(tab.label:GetStringWidth() + 24)
+        tab:ClearAllPoints()
+        tab:SetPoint("LEFT", frame.tabRow, "LEFT", x, 0)
+        x = x + tab:GetWidth() + 6
+        tab:SetBackdropColor(unpack(team.key == shownKey and TAB_FILL_SELECTED or TAB_FILL))
+        tab:Show()
+    end
+    for i = #teams + 1, #frame.tabs do frame.tabs[i]:Hide() end
 end
 
 -- ── FontString pool ───────────────────────────────────────────────────────────
@@ -183,6 +221,7 @@ function Populate()
     -- Hide every pooled line first
     for _, fs in ipairs(frame.linePool) do fs:Hide() end
     wipe(pendingItemIDs)
+    RefreshTabs()
 
     local filter = frame.searchBox and frame.searchBox:GetText():gsub("^%s+", ""):gsub("%s+$", ""):lower() or ""
 
@@ -219,9 +258,10 @@ function Populate()
         -- green/yellow/orange scheme RCPL_Data_ImportAge() defines.
         local _, ageColor = RCPL_Data_ImportAge()
         local importedHex = ageColor and ColorHex(ageColor) or "ffffff"
+        local _, teamName = RCPL_Data_ShownTeam()
         frame.subtitle:SetText(string.format(
-            "Imported: |cFF%s%s|r  |  %d priority items  |  %d players%s",
-            importedHex, importedAt, itemCount, playerCount,
+            "%s  |  Imported: |cFF%s%s|r  |  %d priority items  |  %d players%s",
+            teamName or "No team", importedHex, importedAt, itemCount, playerCount,
             privileged and "" or "  |  |cFFAAAAAAyour standings only|r"
         ))
 

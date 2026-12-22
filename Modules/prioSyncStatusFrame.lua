@@ -178,7 +178,9 @@ local function Redraw()
     for _, name in ipairs(rowOrder) do
         if rowData[name].status == "match" then matched = matched + 1 end
     end
-    frame.totals:SetText(string.format("%d/%d match", matched, total))
+    -- Whose data is being compared (#99): the team shown.
+    local _, team = RCPL_Data_ShownTeam()
+    frame.totals:SetText(string.format("%s: %d/%d match", team or "No team", matched, total))
 end
 
 -- -- Public API, called from Modules/prioSync.lua as the check progresses --

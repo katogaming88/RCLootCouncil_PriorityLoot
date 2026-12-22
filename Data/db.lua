@@ -118,6 +118,160 @@ function RCPL_Data_Sidegrade(itemPriority, track)
     return StatusLabel("ok"), names
 end
 
+-- Each team's priority data is kept apart (#99). WGA Raid Hub's export names
+-- its team ({ id, name }), and RCPL_DB.teams[<id>] holds that team's data:
+--   { name, lastUsed, players, priority, awarded, awardedTrack, statusLabels,
+--     importedAt, importedAtEpoch, importSource }
+-- RCPL_DB.team is the key of the team shown, and the same fields at the top of
+-- RCPL_DB are a working copy of that team's, so every reader (loot frame,
+-- voting panel, /rcpl prio, sync) keeps reading RCPL_DB.players and the rest.
+-- Keyed by id, not name, so a renamed team stays one set. An export with no
+-- team (an older site) and data saved before this change go under "unknown".
+local UNKNOWN_TEAM = "unknown"
+local UNKNOWN_TEAM_NAME = "Unknown team"
+local MAX_TEAMS = 3  -- Kat, 2026-12-22: a fourth drops the least recently used
+local TEAM_FIELDS = {
+    "players", "priority", "awarded", "awardedTrack", "statusLabels",
+    "importedAt", "importedAtEpoch", "importSource",
+}
+local TEAM_TABLES = { players = true, priority = true, awarded = true, awardedTrack = true }
+
+function RCPL_Data_TeamKey(team)
+    if type(team) == "table" and (type(team.id) == "number" or type(team.id) == "string") then
+        return tostring(team.id)
+    end
+    return UNKNOWN_TEAM
+end
+
+-- The saved teams. Data saved before #99 has no RCPL_DB.teams: what it has at
+-- the top becomes the "Unknown team" entry, shown.
+local function Teams()
+    if type(RCPL_DB) ~= "table" then RCPL_DB = {} end
+    if type(RCPL_DB.teams) ~= "table" then
+        RCPL_DB.teams = {}
+        RCPL_DB.team = nil
+        local legacy = false
+        for _, field in ipairs(TEAM_FIELDS) do
+            local v = RCPL_DB[field]
+            if v ~= nil and not (type(v) == "table" and next(v) == nil) then legacy = true end
+        end
+        if legacy then
+            local entry = { name = UNKNOWN_TEAM_NAME, lastUsed = RCPL_DB.importedAtEpoch or 0 }
+            for _, field in ipairs(TEAM_FIELDS) do entry[field] = RCPL_DB[field] end
+            for field in pairs(TEAM_TABLES) do
+                if type(entry[field]) ~= "table" then entry[field] = {} end
+                RCPL_DB[field] = entry[field]
+            end
+            RCPL_DB.teams[UNKNOWN_TEAM] = entry
+            RCPL_DB.team = UNKNOWN_TEAM
+        end
+    end
+    return RCPL_DB.teams
+end
+
+-- Copies the working fields back into the shown team's saved entry.
+local function StoreShown()
+    local key = RCPL_DB and RCPL_DB.team
+    local entry = key and Teams()[key]
+    if not entry then return end
+    for _, field in ipairs(TEAM_FIELDS) do entry[field] = RCPL_DB[field] end
+end
+
+-- Makes `key` the team shown, creating an empty entry for a new one. The
+-- tables are shared, not copied, so a write through RCPL_DB.awarded lands in
+-- the team's own table too.
+local function Show(key, name)
+    if type(RCPL_DB) == "table" and RCPL_DB.team ~= key then StoreShown() end
+    local teams = Teams()
+    local entry = teams[key]
+    if not entry then
+        entry = { name = name or (key == UNKNOWN_TEAM and UNKNOWN_TEAM_NAME) or ("Team " .. key) }
+        teams[key] = entry
+    end
+    if name then entry.name = name end
+    for field in pairs(TEAM_TABLES) do
+        if type(entry[field]) ~= "table" then entry[field] = {} end
+    end
+    RCPL_DB.team = key
+    for _, field in ipairs(TEAM_FIELDS) do RCPL_DB[field] = entry[field] end
+    return entry
+end
+
+-- Keeps the MAX_TEAMS most recently used teams; the shown one always stays.
+local function Prune()
+    local teams = Teams()
+    while true do
+        local count, oldestKey, oldest = 0, nil, nil
+        for key, entry in pairs(teams) do
+            count = count + 1
+            local used = entry.lastUsed or 0
+            if key ~= RCPL_DB.team and (oldest == nil or used < oldest) then oldestKey, oldest = key, used end
+        end
+        if count <= MAX_TEAMS or not oldestKey then return end
+        teams[oldestKey] = nil
+    end
+end
+
+-- At load: shows the team last shown again, or the most recently used.
+function RCPL_Data_InitTeams()
+    local teams = Teams()
+    local key = RCPL_DB.team
+    if not (key and teams[key]) then
+        key = nil
+        for k, entry in pairs(teams) do
+            if key == nil or (entry.lastUsed or 0) > (teams[key].lastUsed or 0) then key = k end
+        end
+    end
+    if key then
+        RCPL_DB.team = nil  -- nothing shown yet to store back
+        Show(key)
+    else
+        RCPL_DB.team = nil
+        for field in pairs(TEAM_TABLES) do RCPL_DB[field] = {} end
+    end
+end
+
+-- Before the game writes SavedVariables: the working copy would save every
+-- shown table twice, so it goes back into the team and is dropped.
+function RCPL_Data_BeforeLogout()
+    if type(RCPL_DB) ~= "table" then return end
+    StoreShown()
+    if RCPL_DB.team then
+        for _, field in ipairs(TEAM_FIELDS) do RCPL_DB[field] = nil end
+    end
+end
+
+-- Shows a saved team's data (the /rcpl prio tabs, or the group leader's team).
+-- Returns false when there is no such team.
+function RCPL_Data_ShowTeam(key)
+    if type(key) ~= "string" or not Teams()[key] then return false end
+    if RCPL_DB.team ~= key then Show(key) end
+    return true
+end
+
+-- The shown team's key and name, or nil when nothing is saved.
+function RCPL_Data_ShownTeam()
+    local key = type(RCPL_DB) == "table" and RCPL_DB.team
+    local entry = key and Teams()[key]
+    if not entry then return nil end
+    return key, entry.name
+end
+
+-- Every saved team as { key, name }, by name.
+function RCPL_Data_Teams()
+    local list = {}
+    for key, entry in pairs(Teams()) do list[#list + 1] = { key = key, name = entry.name or key } end
+    table.sort(list, function(a, b) return a.name < b.name end)
+    return list
+end
+
+-- When a team's data was last imported or synced, for the Sync app's "is this
+-- newer" check, or nil.
+function RCPL_Data_TeamImportedAt(team)
+    local entry = Teams()[RCPL_Data_TeamKey(team)]
+    return entry and entry.importedAtEpoch
+end
+
 -- `source` records where this data came from -- "local" for a string the
 -- player pasted into the import frame themselves, "sync" for data applied
 -- from another client's broadcast (Modules/prioSync.lua). Modules/prioSync.lua
@@ -148,6 +302,11 @@ function RCPL_Data_SaveImportedData(decoded, source)
 
     if type(RCPL_DB) ~= "table" then RCPL_DB = {} end
     source = source or "local"
+
+    -- Into the export's own team (#99), which becomes the one shown. Its name
+    -- is updated, so a renamed team shows its new name.
+    local team = decoded.team
+    local entry = Show(RCPL_Data_TeamKey(team), type(team) == "table" and type(team.name) == "string" and team.name or nil)
 
     if source == "sync" or source == "bridge" or type(RCPL_DB.players) ~= "table" or type(RCPL_DB.priority) ~= "table" then
         RCPL_DB.players      = {}
@@ -209,20 +368,29 @@ function RCPL_Data_SaveImportedData(decoded, source)
 
     RCPL_DB.importedAt      = date("%Y-%m-%d %H:%M")
     RCPL_DB.importedAtEpoch = time()
+    entry.lastUsed = RCPL_DB.importedAtEpoch
+    StoreShown()
+    Prune()
     return playerCount, priorityCount
 end
 
-function RCPL_Data_ResetData()
-    if type(RCPL_DB) == "table" then
-        RCPL_DB.players          = {}
-        RCPL_DB.priority         = {}
-        RCPL_DB.awarded          = {}
-        RCPL_DB.awardedTrack     = {}
-        RCPL_DB.importedAt       = nil
-        RCPL_DB.importedAtEpoch  = nil
-        RCPL_DB.importSource     = nil
-        RCPL_DB.statusLabels     = nil
+-- Clears the team shown (Kat, 2026-12-22) and shows the most recently used
+-- one left, if any. With all = true, clears every team. Returns the name of
+-- the team cleared, or nil when it cleared all or there was nothing.
+function RCPL_Data_ResetData(all)
+    if type(RCPL_DB) ~= "table" then return nil end
+    local teams = Teams()
+    local _, name = RCPL_Data_ShownTeam()
+    if all then
+        RCPL_DB.teams = {}
+        name = nil
+    elseif RCPL_DB.team then
+        teams[RCPL_DB.team] = nil
     end
+    RCPL_DB.team = nil
+    for _, field in ipairs(TEAM_FIELDS) do RCPL_DB[field] = nil end
+    RCPL_Data_InitTeams()
+    return name
 end
 
 -- Age thresholds for RCPL_Data_ImportAge()'s color -- purely a visual
@@ -273,6 +441,7 @@ end
 -- tracked at all.
 function RCPL_Data_MarkAwarded(playerName, itemID, link, track)
     if type(RCPL_DB) ~= "table" then return end
+    if not RCPL_DB.team then Show(UNKNOWN_TEAM) end
     if type(RCPL_DB.awarded) ~= "table" then RCPL_DB.awarded = {} end
     if not RCPL_DB.awarded[itemID] then RCPL_DB.awarded[itemID] = {} end
     RCPL_DB.awarded[itemID][playerName] = link or true
@@ -282,6 +451,7 @@ function RCPL_Data_MarkAwarded(playerName, itemID, link, track)
         if not RCPL_DB.awardedTrack[itemID] then RCPL_DB.awardedTrack[itemID] = {} end
         RCPL_DB.awardedTrack[itemID][playerName] = track
     end
+    StoreShown()
 end
 
 function RCPL_Data_UnmarkAwarded(playerName, itemID)
@@ -603,4 +773,10 @@ function RCPL_Data_VotingWindowMode(setting, rcVersion)
             .. " has not been tested with our voting window yet, so RCLootCouncil's own window is open instead."
     end
     return setting
+end
+
+if CreateFrame then
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("PLAYER_LOGOUT")
+    f:SetScript("OnEvent", function() RCPL_Data_BeforeLogout() end)
 end

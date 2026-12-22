@@ -108,15 +108,27 @@ end
 -- (re-)triggered at any time -- not just in the moment right after an
 -- import -- covering /rcpl broadcast, the roster-join resync below, and
 -- replying to another client's prio_request.
-local function CurrentPayload()
+--
+-- key picks a saved team's data (#99); without it, the team shown. The team
+-- rides along so a receiver files it under the same team and shows it; an
+-- older client ignores the key.
+local function CurrentPayload(key)
     if type(RCPL_DB) ~= "table" then return nil, 0, 0 end
-    local players  = type(RCPL_DB.players)  == "table" and RCPL_DB.players  or {}
-    local priority = type(RCPL_DB.priority) == "table" and RCPL_DB.priority or {}
+    key = key or RCPL_DB.team
+    local src = key and type(RCPL_DB.teams) == "table" and RCPL_DB.teams[key]
+    if not src then
+        if key ~= RCPL_DB.team then return nil, 0, 0 end
+        src = RCPL_DB
+    end
+    local players  = type(src.players)  == "table" and src.players  or {}
+    local priority = type(src.priority) == "table" and src.priority or {}
     local playerCount, priorityCount = 0, 0
     for _ in pairs(players)  do playerCount  = playerCount  + 1 end
     for _ in pairs(priority) do priorityCount = priorityCount + 1 end
     if playerCount == 0 and priorityCount == 0 then return nil, 0, 0 end
-    return { players = players, priority = priority }, playerCount, priorityCount
+    local payload = { players = players, priority = priority }
+    if key and key ~= RCPL_Data_TeamKey(nil) then payload.team = { id = key, name = src.name } end
+    return payload, playerCount, priorityCount
 end
 
 -- Public so Modules/importFrame.lua can reuse the exact same leader
@@ -354,7 +366,8 @@ local function OnStatusRequestReceived(data, sender, _, distri)
         return
     end
 
-    local mine, playerCount, priorityCount = CurrentPayload()
+    -- Compared against our copy of the same team (#99).
+    local mine, playerCount, priorityCount = CurrentPayload(RCPL_Data_TeamKey(theirPayload.team))
     local status
     if not mine then
         status = "missing"
@@ -412,13 +425,26 @@ end
 local lastWarnedNotLeaderPayload = nil
 local lastWarnedLocalDiffPayload = nil
 
+-- The team of the leader's data last followed (#99). The team shown switches
+-- to the group's team when that changes, not on every rebroadcast, so a team
+-- picked in /rcpl prio stays shown until the next sync.
+local lastLeaderTeam = nil
+
 local function OnPrioDataReceived(data, sender)
     local me = addon.Utils:UnitName("player")
     if sender == me then return end
     local payload = data[1]
     if type(payload) ~= "table" then return end
 
-    local current = CurrentPayload()
+    -- Show the team of the group: the team of the leader's data (#99).
+    local key = RCPL_Data_TeamKey(payload.team)
+    local leader = GetGroupLeaderName()
+    if sender == leader and key ~= lastLeaderTeam then
+        lastLeaderTeam = key
+        RCPL_Data_ShowTeam(key)
+    end
+
+    local current = CurrentPayload(key)
     local unchanged = current ~= nil and DeepEqual(payload, current)
 
     -- A duplicate rebroadcast of data already stored is a routine part of
@@ -427,7 +453,6 @@ local function OnPrioDataReceived(data, sender)
     -- "synced" line once per roster change all raid long.
     if unchanged then return end
 
-    local leader = GetGroupLeaderName()
     if sender ~= leader then
         if not (lastWarnedNotLeaderPayload and DeepEqual(payload, lastWarnedNotLeaderPayload)) then
             lastWarnedNotLeaderPayload = payload
@@ -441,7 +466,9 @@ local function OnPrioDataReceived(data, sender)
         return
     end
 
-    if type(RCPL_DB) == "table" and RCPL_DB.importSource == "local" then
+    -- Only this team's own import protects it: another team's never does.
+    local saved = type(RCPL_DB) == "table" and type(RCPL_DB.teams) == "table" and RCPL_DB.teams[key]
+    if saved and saved.importSource == "local" then
         if not (lastWarnedLocalDiffPayload and DeepEqual(payload, lastWarnedLocalDiffPayload)) then
             lastWarnedLocalDiffPayload = payload
             print(string.format(
@@ -458,9 +485,11 @@ local function OnPrioDataReceived(data, sender)
     lastWarnedLocalDiffPayload = nil
     local playerCount, priorityCount = RCPL_Data_SaveImportedData(payload, "sync")
     priorityCount = priorityCount or 0
+    local _, teamName = RCPL_Data_ShownTeam()
     print(string.format(
-        "|cFF00FF00[RCLootCouncil_PriorityLoot]|r Priority data synced from %s (%d player(s), %d priority item(s)).",
-        sender, playerCount, priorityCount
+        "|cFF00FF00[RCLootCouncil_PriorityLoot]|r %s's priority data synced from %s (%d player(s), %d priority"
+            .. " item(s)).",
+        teamName or "Unknown team", sender, playerCount, priorityCount
     ))
     Log.debug("Applied prio_data from %s: %d player(s), %d priority item(s)", sender, playerCount, priorityCount)
 end

@@ -71,10 +71,8 @@ end
 function RCPLAddon:OnInitialize()
     Log.debug("OnInitialize fired (version=%s)", RCPL_VERSION)
     if type(RCPL_DB) ~= "table" then RCPL_DB = {} end
-    if type(RCPL_DB.players)  ~= "table" then RCPL_DB.players  = {} end
-    if type(RCPL_DB.priority) ~= "table" then RCPL_DB.priority = {} end
-    if type(RCPL_DB.awarded)  ~= "table" then RCPL_DB.awarded  = {} end
-    if type(RCPL_DB.awardedTrack) ~= "table" then RCPL_DB.awardedTrack = {} end
+    -- Each team's data is kept apart; this shows the team last shown (#99).
+    RCPL_Data_InitTeams()
     if type(RCPL_DB.minimap)  ~= "table" then RCPL_DB.minimap  = { hide = false } end
     if self.InitMinimapButton then self:InitMinimapButton() end
     self:RegisterComm(RCPL_COMM_PREFIX, "OnVersionReceived")
@@ -298,7 +296,8 @@ SlashCmdList["RCPL"] = function(input)
             print("  /rcpl broadcast                (re-)send your priority data to the raid/party")
             print("  /rcpl sync                     ask the raid/party to (re-)send priority data to you")
             print("  /rcpl status                   see who in the raid/party has your priority data")
-            print("  /rcpl reset                    clear all stored priority data")
+            print("  /rcpl reset                    clear the priority data of the team shown")
+            print("  /rcpl reset all                clear every team's priority data")
             print("  /rcpl awards                   open the season awards window")
             print("  /rcpl award <player> <item>    manually record an award")
             print("  /rcpl unaward <player> <item>  undo a recorded award")
@@ -313,8 +312,21 @@ SlashCmdList["RCPL"] = function(input)
     elseif cmd == "prio" then
         RCPL_ShowPrioPreview()
     elseif cmd == "reset" then
-        RCPL_Data_ResetData()
-        print("|cFF00FF00[RCLootCouncil_PriorityLoot]|r All priority data cleared.")
+        if rest == "all" then
+            RCPL_Data_ResetData(true)
+            print("|cFF00FF00[RCLootCouncil_PriorityLoot]|r Every team's priority data cleared.")
+        else
+            local name = RCPL_Data_ResetData()
+            if name then
+                print(string.format("|cFF00FF00[RCLootCouncil_PriorityLoot]|r %s's priority data cleared.", name))
+            else
+                print("|cFF00FF00[RCLootCouncil_PriorityLoot]|r No priority data to clear.")
+            end
+            local _, shown = RCPL_Data_ShownTeam()
+            if shown then
+                print(string.format("|cFF00FF00[RCLootCouncil_PriorityLoot]|r Now showing %s.", shown))
+            end
+        end
     elseif cmd == "broadcast" then
         local sync = RCPLAddon:GetModule("RCPLPrioSync", true)
         if sync then
