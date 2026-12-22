@@ -376,8 +376,10 @@ local function OnStatusRequestReceived(data, sender, _, distri)
     else
         status = "different"
     end
+    -- The import time of the same team compared above (#99).
+    local compared = RCPL_Data_Team(RCPL_Data_TeamKey(theirPayload.team))
     RCPLSync:Send("group", COMMAND_STATUS_REPL,
-        status, playerCount, priorityCount, type(RCPL_DB) == "table" and RCPL_DB.importedAt or nil)
+        status, playerCount, priorityCount, compared and compared.importedAt or nil)
     Log.debug("Replied prio_status_repl on %s: %s", distri, status)
 end
 
@@ -425,10 +427,12 @@ end
 local lastWarnedNotLeaderPayload = nil
 local lastWarnedLocalDiffPayload = nil
 
--- The team of the leader's data last followed (#99). The team shown switches
--- to the group's team when that changes, not on every rebroadcast, so a team
--- picked in /rcpl prio stays shown until the next sync.
-local lastLeaderTeam = nil
+-- Open views read the team shown when they draw; redraw them when it or its
+-- data changes (#99).
+local function RefreshViews()
+    if RCPL_VotingPanel_Refresh then RCPL_VotingPanel_Refresh() end
+    if RCPL_PrioPreview_Refresh then RCPL_PrioPreview_Refresh() end
+end
 
 local function OnPrioDataReceived(data, sender)
     local me = addon.Utils:UnitName("player")
@@ -439,9 +443,8 @@ local function OnPrioDataReceived(data, sender)
     -- Show the team of the group: the team of the leader's data (#99).
     local key = RCPL_Data_TeamKey(payload.team)
     local leader = GetGroupLeaderName()
-    if sender == leader and key ~= lastLeaderTeam then
-        lastLeaderTeam = key
-        RCPL_Data_ShowTeam(key)
+    if sender == leader and RCPL_Data_ShownTeam() ~= key and RCPL_Data_ShowTeam(key) then
+        RefreshViews()
     end
 
     local current = CurrentPayload(key)
@@ -485,6 +488,7 @@ local function OnPrioDataReceived(data, sender)
     lastWarnedLocalDiffPayload = nil
     local playerCount, priorityCount = RCPL_Data_SaveImportedData(payload, "sync")
     priorityCount = priorityCount or 0
+    RefreshViews()
     local _, teamName = RCPL_Data_ShownTeam()
     print(string.format(
         "|cFF00FF00[RCLootCouncil_PriorityLoot]|r %s's priority data synced from %s (%d player(s), %d priority"

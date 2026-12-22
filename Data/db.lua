@@ -241,7 +241,9 @@ function RCPL_Data_BeforeLogout()
     end
 end
 
--- Shows a saved team's data (the /rcpl prio tabs, or the group leader's team).
+-- Shows a saved team's data: the group leader's team. The /rcpl prio tabs
+-- never call this; they read a team's saved data without switching, so awards
+-- and the loot frame stay on the raid's team (CodeRabbit on #107).
 -- Returns false when there is no such team.
 function RCPL_Data_ShowTeam(key)
     if type(key) ~= "string" or not Teams()[key] then return false end
@@ -255,6 +257,11 @@ function RCPL_Data_ShownTeam()
     local entry = key and Teams()[key]
     if not entry then return nil end
     return key, entry.name
+end
+
+-- A saved team's data, or nil.
+function RCPL_Data_Team(key)
+    return type(key) == "string" and Teams()[key] or nil
 end
 
 -- Every saved team as { key, name }, by name.
@@ -302,6 +309,19 @@ function RCPL_Data_SaveImportedData(decoded, source)
 
     if type(RCPL_DB) ~= "table" then RCPL_DB = {} end
     source = source or "local"
+
+    -- Nothing usable: refused before any team is made or dropped (#99), so a
+    -- rejected import never costs a saved team its data.
+    local usable = false
+    for key, slots in pairs(decoded.players) do
+        if type(key) == "string" and type(slots) == "table" then usable = true break end
+    end
+    if not usable and type(decoded.priority) == "table" then
+        for _, trackData in pairs(decoded.priority) do
+            if type(trackData) == "table" then usable = true break end
+        end
+    end
+    if not usable then return 0, 0 end
 
     -- Into the export's own team (#99), which becomes the one shown. Its name
     -- is updated, so a renamed team shows its new name.
@@ -415,11 +435,13 @@ end
 -- Returns (ageSeconds, color) for the currently loaded import, or (nil, nil)
 -- when nothing has been imported yet (including data from before this
 -- field existed -- importedAtEpoch is nil until the next import/sync).
-function RCPL_Data_ImportAge()
-    if type(RCPL_DB) ~= "table" or type(RCPL_DB.importedAtEpoch) ~= "number" then
+-- entry is a saved team (the /rcpl prio tabs, #99); without it, the team shown.
+function RCPL_Data_ImportAge(entry)
+    entry = entry or RCPL_DB
+    if type(entry) ~= "table" or type(entry.importedAtEpoch) ~= "number" then
         return nil, nil
     end
-    local age = time() - RCPL_DB.importedAtEpoch
+    local age = time() - entry.importedAtEpoch
     local color
     if age >= STALE_ALERT_SECONDS then
         color = COLOR_ORANGE

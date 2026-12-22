@@ -155,6 +155,26 @@ describe("each team's priority data (#99)", function()
         assert.equals(2, #RCPL_Data_Teams())
     end)
 
+    it("refuses an import with nothing in it before making or dropping a team", function()
+        for id = 1, 3 do
+            RCPL_Data_SaveImportedData(export({ id = id, name = "Team " .. id }, "H", { "Kat-Stormrage" }), "local")
+        end
+        local p, pri = RCPL_Data_SaveImportedData({ team = { id = 4, name = "Empty" }, players = {} }, "bridge")
+
+        assert.equals(0, p)
+        assert.equals(0, pri)
+        assert.equals(3, #RCPL_Data_Teams())
+        assert.is_nil(RCPL_Data_Team("4"))
+        assert.equals("3", (RCPL_Data_ShownTeam()))
+    end)
+
+    it("gives a saved team's own import age, for a tab", function()
+        RCPL_Data_SaveImportedData(export(PHOENIX, "H", { "Kat-Stormrage" }), "local")
+        RCPL_Data_Team("1").importedAtEpoch = time() - 10
+        local age = RCPL_Data_ImportAge(RCPL_Data_Team("1"))
+        assert.is_true(age >= 10 and age < 15)
+    end)
+
     it("compares a Sync app file with the last import of its own team", function()
         RCPL_Data_SaveImportedData(export(PHOENIX, "H", { "Kat-Stormrage" }), "local")
         assert.is_number(RCPL_Data_TeamImportedAt(PHOENIX))

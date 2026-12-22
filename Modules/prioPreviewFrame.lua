@@ -20,6 +20,10 @@ local addon = RCLootCouncil_PriorityLoot.rc -- nil without RCLootCouncil
 
 local frame
 
+-- The team a tab picked, read straight from its saved data. Only this window
+-- shows it; closing the window goes back to the raid's team (Kat, 2026-12-22).
+local viewKey = nil
+
 -- True for the master looter and current loot council members --
 -- addon.isCouncil is populated from the ML's own council-roster broadcast
 -- (RCLootCouncil's OnCouncilReceived), the same signal its own voting frame
@@ -57,6 +61,7 @@ local function Build()
     frame:SetFrameStrata("DIALOG")
     frame:Hide()
     tinsert(UISpecialFrames, "RCPLPrioPreviewFrame")
+    frame:SetScript("OnHide", function() viewKey = nil end)
 
     frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     frame:SetScript("OnEvent", function(_, event, itemID, success)
@@ -77,8 +82,7 @@ local function Build()
     frame.subtitle = sub
 
     -- One tab per saved team (#99, Kat 2026-12-22): shows another team's
-    -- order, for example to compare. The group's team comes back at the next
-    -- sync. Filled in by RefreshTabs().
+    -- order here, for example to compare. Filled in by RefreshTabs().
     local tabRow = CreateFrame("Frame", nil, frame)
     tabRow:SetSize(CONTENT_W, 22)
     tabRow:SetPoint("TOP", sub, "BOTTOM", 0, -8)
@@ -147,14 +151,15 @@ local TAB_FILL_SELECTED = { 0.71, 0.55, 0.15, 0.45 }
 
 local function RefreshTabs()
     local teams = RCPL_Data_Teams()
-    local shownKey = RCPL_Data_ShownTeam()
+    local shownKey = viewKey or RCPL_Data_ShownTeam()
     local x = 0
     for i, team in ipairs(teams) do
         local tab = frame.tabs[i]
         if not tab then
             tab = RCPL_CreateStyledButton(frame.tabRow, 100, 22)
             tab:SetScript("OnClick", function(self)
-                if RCPL_Data_ShowTeam(self.teamKey) then Populate() end
+                viewKey = self.teamKey
+                Populate()
             end)
             frame.tabs[i] = tab
         end
@@ -245,9 +250,11 @@ function Populate()
         frame.subtitle:SetText("No data imported.")
         add("|cFFFF6666No priority data found.|r  Use /rcpl import to load data.")
     else
-        local importedAt  = RCPL_DB.importedAt or "unknown"
-        local priority    = type(RCPL_DB.priority) == "table" and RCPL_DB.priority or {}
-        local players     = type(RCPL_DB.players)  == "table" and RCPL_DB.players  or {}
+        if viewKey and not RCPL_Data_Team(viewKey) then viewKey = nil end
+        local src         = viewKey and RCPL_Data_Team(viewKey) or RCPL_DB
+        local importedAt  = src.importedAt or "unknown"
+        local priority    = type(src.priority) == "table" and src.priority or {}
+        local players     = type(src.players)  == "table" and src.players  or {}
 
         local itemCount, playerCount = 0, 0
         for _ in pairs(priority) do itemCount   = itemCount   + 1 end
@@ -256,9 +263,9 @@ function Populate()
         -- Color the "Imported" timestamp by age so a stale-looking import is
         -- visible at a glance instead of silently trusted -- same
         -- green/yellow/orange scheme RCPL_Data_ImportAge() defines.
-        local _, ageColor = RCPL_Data_ImportAge()
+        local _, ageColor = RCPL_Data_ImportAge(src)
         local importedHex = ageColor and ColorHex(ageColor) or "ffffff"
-        local _, teamName = RCPL_Data_ShownTeam()
+        local teamName = viewKey and src.name or select(2, RCPL_Data_ShownTeam())
         frame.subtitle:SetText(string.format(
             "%s  |  Imported: |cFF%s%s|r  |  %d priority items  |  %d players%s",
             teamName or "No team", importedHex, importedAt, itemCount, playerCount,
@@ -465,6 +472,11 @@ function Populate()
 end
 
 -- ── Public API ────────────────────────────────────────────────────────────────
+
+-- Redraws an open window, after the group's team or data changed (#99).
+function RCPL_PrioPreview_Refresh()
+    if frame and frame:IsShown() then Populate() end
+end
 
 function RCPL_ShowPrioPreview()
     if not frame then Build() end

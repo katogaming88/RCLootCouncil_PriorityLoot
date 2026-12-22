@@ -244,6 +244,11 @@ function RCPLVotingPanel:OnInitialize()
     end
 end
 
+-- Redraws the panel after the group's team or data changed (#99).
+function RCPL_VotingPanel_Refresh()
+    Refresh()
+end
+
 -- Docks the panel to the right of whichever voting window just opened --
 -- RCLootCouncil's or ours (Modules/voteWindow.lua). Parenting it to that
 -- window means it hides with it, with no OnHide hook needed.
