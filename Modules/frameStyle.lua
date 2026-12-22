@@ -202,7 +202,10 @@ local function Choice(parent, label, round, onClick)
     box:SetPoint("LEFT")
     local function Layer(color, inset, layer)
         local t = box:CreateTexture(nil, layer)
-        t:SetColorTexture(unpack(color))
+        -- A plain white texture tinted, not SetColorTexture: masks on color
+        -- textures have not worked in every client version.
+        t:SetTexture("Interface\\Buttons\\WHITE8X8")
+        t:SetVertexColor(unpack(color))
         t:SetPoint("TOPLEFT", inset, -inset)
         t:SetPoint("BOTTOMRIGHT", -inset, inset)
         if round then t:SetMask(ROUND_MASK) end

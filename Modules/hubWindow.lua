@@ -88,6 +88,7 @@ local function ActionRow(page, y, label, desc, onClick, main)
     local d = S.Text(page, "GameFontHighlight")
     d:SetPoint("LEFT", b, "RIGHT", 14, 0)
     d:SetPoint("RIGHT", page, "RIGHT", -PAD, 0)
+    d:SetWordWrap(true)
     d:SetTextColor(unpack(C.muted))
     d:SetText(desc)
     return b
@@ -302,7 +303,9 @@ BUILD.log = function(page)
         title:SetText(string.format("Log  |cFF%s%d entries|r", MUTED, #entries))
         box:SetText(#lines > 0 and table.concat(lines, "\n") or "No log entries.")
         box:SetHeight(math.max(1, #lines * 14))
-        scroll:SetVerticalScroll(0)
+        -- Newest entries are at the bottom: open there, once the scroll
+        -- range has caught up with the new text.
+        C_Timer.After(0, function() scroll:SetVerticalScroll(scroll:GetVerticalScrollRange()) end)
     end
 end
 
