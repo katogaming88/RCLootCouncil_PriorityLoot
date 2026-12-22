@@ -10,6 +10,7 @@ local PAYLOAD = {
     players = {
         ["Katorri-Stormrage"] = { helm = { bis = { 1 } } },
         ["Zap-Area 52"] = { helm = { bis = { 1 } } },
+        ["Bob-Azjol-Nerub"] = { helm = { bis = { 1 } } },
     },
     priority = {},
 }
@@ -37,6 +38,10 @@ describe("RCPL_Data_SyncIsForMe", function()
 
     it("matches a realm the game spells without its space", function()
         assert.is_true(RCPL_Data_SyncIsForMe(PAYLOAD, "Zap-Area52", false))
+    end)
+
+    it("matches a realm the game spells without its hyphen", function()
+        assert.is_true(RCPL_Data_SyncIsForMe(PAYLOAD, "Bob-AzjolNerub", false))
     end)
 
     it("ignores a payload with no players", function()

@@ -268,9 +268,11 @@ end
 -- (their "Name-Realm" is a key in players), or they vote or award on it
 -- (loot council or master looter). A one-night fill-in is neither, and keeps
 -- what they had. Realm spelling can differ between the site and the game
--- ("Area 52" and "Area52"), so spaces, apostrophes and case are ignored.
+-- ("Area 52" and "Area52", "Azjol-Nerub" and "AzjolNerub"), so spaces,
+-- apostrophes, hyphens and case are ignored. A character name has no hyphen,
+-- so this never joins two different characters.
 local function NameKey(name)
-    return (name:gsub("[%s']", ""):lower())
+    return (name:gsub("[%s'%-]", ""):lower())
 end
 
 function RCPL_Data_SyncIsForMe(payload, myName, onCouncil)
