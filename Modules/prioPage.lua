@@ -333,7 +333,7 @@ RCPL_HubPages.prio = function(page)
         local top = -36
         if viewKey then
             local name = src.name or viewKey
-            local when = src.importedAt and ("  |cFF8c99abimported " .. src.importedAt .. "|r") or ""
+            local when = src.importedAt and ("  |cFF8c99abThis tab: imported " .. src.importedAt .. "|r") or ""
             local choose = RCPL_CanChooseRaidTeam()
             noticeText:SetText(string.format("The raid uses %s%s.%s", raidName or "?",
                 choose and "" or ", the leader's team", when))
