@@ -37,7 +37,7 @@ Modules\prioSyncStatusFrame.lua
 Modules\prioPreviewFrame.lua
 Modules\awardsFrame.lua
 Modules\versionCheckFrame.lua
-Modules\optionsFrame.lua
+Modules\hubWindow.lua
 Modules\greatVault.lua
 Modules\characterStats.lua
 Modules\bonusRollHistory.lua
