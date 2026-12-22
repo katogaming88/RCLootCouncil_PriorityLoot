@@ -86,7 +86,7 @@ local ACTIONS = {
 -- Reference-only rows: no button, since these are destructive or need typed
 -- arguments a click can't provide.
 local REFERENCE_ROWS = {
-    { label = "/rcpl reset", desc = "clear all stored priority data -- type this one out, no button" },
+    { label = "/rcpl reset", desc = "clear the team shown (or all: /rcpl reset all) -- type this one out, no button" },
     { label = "/rcpl award <player> <item>", desc = "manually record an award" },
     { label = "/rcpl unaward <player> <item>", desc = "undo a recorded award" },
 }

@@ -21,6 +21,7 @@ local COLOR_WAITING  = { 0.6, 0.6, 0.6 }
 
 local frame
 local rowOrder = {}   -- ordered list of names, insertion order
+local checkTeam = nil -- the team shown when the check started (#99)
 local rowData  = {}   -- name -> { status = "match"|"different"|"missing"|nil, playerCount, priorityCount, importedAt }
 local rowPool  = {}   -- index -> { nameFS, statusFS, pushBtn }
 
@@ -178,7 +179,8 @@ local function Redraw()
     for _, name in ipairs(rowOrder) do
         if rowData[name].status == "match" then matched = matched + 1 end
     end
-    frame.totals:SetText(string.format("%d/%d match", matched, total))
+    -- Whose data was compared (#99): the team shown when the check started.
+    frame.totals:SetText(string.format("%s: %d/%d match", checkTeam or "No team", matched, total))
 end
 
 -- -- Public API, called from Modules/prioSync.lua as the check progresses --
@@ -188,6 +190,7 @@ end
 -- request goes out so the window shows who hasn't replied yet rather than
 -- staying blank until the timeout.
 function RCPL_SyncStatus_Reset(names)
+    checkTeam = select(2, RCPL_Data_ShownTeam())
     wipe(rowOrder)
     wipe(rowData)
     for _, name in ipairs(names or {}) do
