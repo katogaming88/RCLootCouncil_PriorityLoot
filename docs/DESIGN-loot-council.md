@@ -12,6 +12,7 @@ Status: draft, 2026-12-18. Decision already made: staged, RCLC stays underneath 
 
 - No rewrite on day one. RCLC stays the default engine until Stage 4.
 - No copying NSRT code. Its license is unstated (GitHub reports NOASSERTION). Its design is read for ideas only; everything here is written fresh.
+- No copying EllesmereUI Simple Loot Council code. Its license is "All rights reserved". Ideas only (see "Ideas from EllesmereUI Simple Loot Council" below).
 - No server. Data arrives through WGA Raid Hub Sync (it writes the `WGA_RaidHub_Data` addon, which `Modules/dataImport.lua` loads at login or `/reload`), then `prioSync` shares it with the raid. The officer import string stays as a manual fallback. The engine does not change this path.
 
 ## What RCLC does for us today
@@ -93,6 +94,32 @@ A single data file per season (tier set ids, token ids by slot, upgrade-track bo
    - Its own version line (`0.x`) and changelog until it merges.
    - Shared pieces (priority data, `prioSync`, frames) are read from stable RCPL's saved data through a thin adapter, not copied. Merge into RCPL happens at the end of S3 or S4, when one team has run a full raid night on it. Renaming prefixes, saved variables and the slash command is the merge checklist.
    - The Sync app only ever writes `WGA_RaidHub_Data`, which both addons can read, so Sync needs no change until S4's history question.
+
+5. **Addon still required** (re-checked 2026-12-22). Ellesmere SLC lets raiders without the addon whisper a response or roll in chat. We keep decision 1: no whisper or roll fallback.
+
+## Ideas from EllesmereUI Simple Loot Council
+
+EllesmereUI ships its own loot council (Simple Loot Council, v1.5.0, about 52k lines of Lua). Read 2026-12-22 from its settings, on-screen text and the game events it registers. Ideas only, written fresh, by stage.
+
+| Stage | Idea |
+|---|---|
+| S0 | Its event list is a head start on the probe: `LOOT_HISTORY_UPDATE_DROP`, `LOOT_HISTORY_UPDATE_ENCOUNTER`, `ENCOUNTER_LOOT_RECEIVED`, `BOSS_KILL`, `BONUS_ROLL_RESULT`, `TRADE_SHOW` / `TRADE_ACCEPT_UPDATE` / `TRADE_CLOSED`, `ADDON_RESTRICTION_STATE_CHANGED`. |
+| S1 | Hold sends while blocked, not only retry. It listens for `ADDON_RESTRICTION_STATE_CHANGED`, treats `Enum.AddOnRestrictionType` Encounter, ChallengeMode and Chat as blocking, queues sends (capped at 500, oldest dropped and logged) and flushes when the block lifts. Our retry stays for sends that fail anyway. |
+| S1 | Three lanes with their own prefixes: control (session, awards), bulk (history, bags, config) and presence (hello, version, spec). A big history sync never delays an award. We have two prefixes; presence is the third. |
+| S1 | Council by guild rank as well as by name: a promotion grants a vote with no edit. Already in our ruleset list, worth keeping. |
+| S1 | Mains and alts stored by player GUID, so a rename or realm move keeps them. A name typed before the player is seen is upgraded to the GUID on first sight. |
+| S2 | Collecting drops through group loot: raiders who join auto-pass their rolls, the loot master rolls Need, and the council distributes from the loot master's bags. A "guild only" guard stops passing to a loot master outside the guild. |
+| S2 | A join prompt for raiders ("Use SLC for this raid?" / "Join and auto-pass") with an "always join" setting, and a prompt for the leader when they take lead. |
+| S2 | Auto-pass reasons shown to the raider (wrong armor type, wrong class stat, wrong weapon type, class restricted). Never auto-pass an item that teaches a new appearance. |
+| S2 | Reload recovery: a saved session snapshot is restored if under 12 hours old; if the roster changed during the reload, ask the group for a current copy instead. Fits our event log. |
+| S2 | A countdown that is display only: running out never closes a session or rejects a response. |
+| S3 | Candidate rows carry set facts: "Completes their 4-piece bonus", "They already have this slot, worn or in their bags". Sits next to our priority columns. |
+| S3 | Votes hidden until you vote, self-vote and multi-vote as ruleset switches. |
+| S3 | Council members queue items and ask the loot master to start (a start request the loot master approves or declines with a reason). |
+| S4 | Trade tracking that names every way delivery fails: holder equipped it, it left their bags, the trade gave it to someone else, or the trade window ended. Each one asks the loot master to re-award or strike it. Plus an "owed by others" list for the raider. |
+| S4 | History import from other loot addons by CSV (comma or semicolon, since a paste into the game loses tabs). |
+
+**Later, after go-live: be a data source for other councils.** Ellesmere SLC fills its Wishlist and Sim columns from another addon, picked in a setting: wowutils (`WowUtilsAPI.GetWishlist`, `GetDroptimizers`), wowaudit or Guilds of WoW. If WGA Raid Hub exposed a small public function for its priority data, guilds on Ellesmere could use it without our engine. That needs the SLC author to add us as a source. Revisit when the addon work starts; it does not change S0 to S4.
 
 ## Open questions
 
