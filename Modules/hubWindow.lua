@@ -348,9 +348,13 @@ local function Build()
     headRule:SetHeight(1)
 
     local logo = head:CreateTexture(nil, "ARTWORK")
-    logo:SetSize(34, 34)
-    logo:SetPoint("LEFT", 12, 0)
+    -- 64px art at 32 units: an exact 2x step, and no pixel-grid snapping,
+    -- keep it sharp (a 128px file shrunk to 34 came out soft in game).
+    logo:SetSize(32, 32)
+    logo:SetPoint("LEFT", 14, 0)
     logo:SetTexture("Interface\\AddOns\\RCLootCouncil_PriorityLoot\\Media\\logo")
+    logo:SetSnapToPixelGrid(false)
+    logo:SetTexelSnappingBias(0)
 
     local title = S.Text(head, "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", logo, "TOPRIGHT", 10, 0)
