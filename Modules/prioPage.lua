@@ -332,15 +332,21 @@ RCPL_HubPages.prio = function(page)
         -- Notice
         local top = -36
         if viewKey then
-            local name = (src.name or viewKey) .. (src.importedAt and (", imported " .. src.importedAt) or "")
-            if RCPL_CanChooseRaidTeam() then
-                noticeText:SetText(string.format("Looking at %s. Loot uses %s until you change it.", name, raidName or "?"))
-                useBtn:SetText("Use " .. (src.name or viewKey) .. " for this raid")
+            local name = src.name or viewKey
+            local when = src.importedAt and ("  |cFF8c99abimported " .. src.importedAt .. "|r") or ""
+            local choose = RCPL_CanChooseRaidTeam()
+            noticeText:SetText(string.format("The raid uses %s%s.%s", raidName or "?",
+                choose and "" or ", the leader's team", when))
+            noticeText:ClearAllPoints()
+            noticeText:SetPoint("LEFT", PAD, 0)
+            if choose then
+                useBtn:SetText("Use " .. name .. " for this raid")
                 useBtn:SetWidth(useBtn.label:GetStringWidth() + 28)
                 useBtn:Show()
+                noticeText:SetPoint("RIGHT", useBtn, "LEFT", -12, 0)
             else
-                noticeText:SetText(string.format("Looking at %s. The raid uses %s, the leader's team.", name, raidName or "?"))
                 useBtn:Hide()
+                noticeText:SetPoint("RIGHT", notice, "RIGHT", -PAD, 0)
             end
             notice:Show()
             top = -76
