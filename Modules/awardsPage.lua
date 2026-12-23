@@ -94,7 +94,10 @@ RCPL_HubPages.awards = function(page)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
-    scroll:SetScript("OnSizeChanged", function(_, w) content:SetWidth(w) end)
+    scroll:SetScript("OnSizeChanged", function(_, w)
+        content:SetWidth(w)
+        if page.Refresh then page.Refresh() end   -- the raider wrap depends on the width
+    end)
 
     local rows, choices = {}, {}   -- pools
     local function Row(i)
@@ -191,7 +194,12 @@ RCPL_HubPages.awards = function(page)
         remove:SetEnabled(nChecked > 0)
     end
 
-    search:SetScript("OnTextChanged", function() page.Refresh() end)
+    -- A new search clears the checks, so nothing hidden by it can be removed.
+    search:SetScript("OnTextChanged", function()
+        wipe(checked)
+        nChecked = 0
+        page.Refresh()
+    end)
     remove:SetScript("OnClick", function()
         local picked = {}
         for _, v in pairs(checked) do picked[#picked + 1] = v end
