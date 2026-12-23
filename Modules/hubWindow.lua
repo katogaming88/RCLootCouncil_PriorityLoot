@@ -67,20 +67,6 @@ local function Rule(page, y)
     r:SetHeight(1)
 end
 
--- One row of a "button on the left, what it does on the right" list.
-local function ActionRow(page, y, label, desc, onClick, main)
-    local b = S.Button(page, 170, 26, label, main)
-    b:SetPoint("TOPLEFT", PAD, y)
-    b:SetScript("OnClick", onClick)
-    local d = S.Text(page, "GameFontHighlight")
-    d:SetPoint("LEFT", b, "RIGHT", 14, 0)
-    d:SetPoint("RIGHT", page, "RIGHT", -PAD, 0)
-    d:SetWordWrap(true)
-    d:SetTextColor(unpack(C.muted))
-    d:SetText(desc)
-    return b
-end
-
 -- A setting row: label in the left column, its controls placed by the caller.
 local function SettingRow(page, y, label)
     Rule(page, y)
@@ -97,27 +83,6 @@ end
 ------------------------------------------------------------------------
 local BUILD = {}
 RCPL_HubPages = BUILD   -- pages in their own files add themselves (prioPage.lua)
-
--- The old windows share the hub's strata and could open underneath it, so
--- the hub steps aside for them (as the old options window did).
-local function Open(show)
-    return function(...)
-        frame:Hide()
-        show(...)
-    end
-end
-
-BUILD.versions = function(page)
-    local y = Heading(page, "Addon versions", "Who has the addon, and which version. This becomes a page here soon.") - 10
-    ActionRow(page, y, "Check the group", "Opens the version check and checks your group now", Open(function()
-        RCPL_ShowVersionCheckFrame()
-        RCPLAddon:StartVersionCheck()
-    end))
-    ActionRow(page, y - 34, "Check the guild", "Opens the version check and checks your guild now", Open(function()
-        RCPL_ShowVersionCheckFrame()
-        RCPLAddon:StartVersionCheck("guild")
-    end))
-end
 
 StaticPopupDialogs["RCPL_CLEAR_TEAM"] = {
     text = "Clear %s's priority data?",

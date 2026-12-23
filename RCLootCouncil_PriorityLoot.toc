@@ -33,11 +33,11 @@ Modules\voteWindow.lua
 Modules\lootFrame.lua
 Modules\importFrame.lua
 Modules\prioSync.lua
-Modules\versionCheckFrame.lua
 Modules\hubWindow.lua
 Modules\prioPage.lua
 Modules\dataPage.lua
 Modules\awardsPage.lua
+Modules\versionsPage.lua
 Modules\greatVault.lua
 Modules\characterStats.lua
 Modules\bonusRollHistory.lua

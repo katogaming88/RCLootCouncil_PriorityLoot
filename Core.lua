@@ -42,7 +42,7 @@ local versionWarned       = false
 local versionCheckResults = nil  -- nil = no check in progress, table = collecting
 local versionCheckTimer   = nil
 
--- Public so Modules/versionCheckFrame.lua doesn't need its own separate way
+-- Public so Modules/versionsPage.lua doesn't need its own separate way
 -- to read the local version.
 function RCPLAddon:GetVersion()
     return RCPL_VERSION
@@ -186,7 +186,7 @@ function RCPLAddon:OnVersionCheckMessage(prefix, message, distribution, sender)
 end
 
 -- scope: "guild" explicitly polls the guild roster; anything else (nil, "")
--- polls the current raid/party. Drives Modules/versionCheckFrame.lua's
+-- polls the current raid/party. Drives Modules/versionsPage.lua's
 -- window live as replies arrive -- see that file for the UI half. Seeds a
 -- "Waiting..." row for every expected recipient up front (mirrors base
 -- RCLootCouncil's own Query()), so the window shows who hasn't replied yet
@@ -203,7 +203,7 @@ function RCPLAddon:StartVersionCheck(scope)
         channel = IsInRaid() and "RAID" or (IsInGroup() and "PARTY" or nil)
         if not channel then
             print("|cFF00FF00[RCLootCouncil_PriorityLoot]|r You must be in a group to check versions."
-                .. " Use the Guild button (or /rcpl version guild) to check your guild instead.")
+                .. " Use \"Check the guild\" (or /rcpl version guild) to check your guild instead.")
             return
         end
     end
@@ -337,7 +337,7 @@ SlashCmdList["RCPL"] = function(input)
         -- own version checker -- Guild/Group buttons trigger the actual poll,
         -- never an automatic one. `/rcpl version guild` is a shortcut that
         -- also fires the guild poll immediately, for chat-only workflows.
-        if RCPL_ShowVersionCheckFrame then RCPL_ShowVersionCheckFrame() end
+        RCPL_ShowHub("versions")
         if rest == "guild" then
             RCPLAddon:StartVersionCheck("guild")
         end
