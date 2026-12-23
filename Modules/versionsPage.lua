@@ -188,8 +188,5 @@ RCPL_HubPages.versions = function(page)
 
     redraw = function() if page:IsVisible() then page.Refresh() end end
     -- The list always starts with you.
-    page:SetScript("OnShow", function()
-        if #rowOrder == 0 then RCPL_VersionCheck_Reset(UnitName("player"), RCPLAddon:GetVersion()) end
-    end)
     if #rowOrder == 0 then RCPL_VersionCheck_Reset(UnitName("player"), RCPLAddon:GetVersion()) end
 end

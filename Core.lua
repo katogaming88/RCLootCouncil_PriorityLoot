@@ -203,7 +203,7 @@ function RCPLAddon:StartVersionCheck(scope)
         channel = IsInRaid() and "RAID" or (IsInGroup() and "PARTY" or nil)
         if not channel then
             print("|cFF00FF00[RCLootCouncil_PriorityLoot]|r You must be in a group to check versions."
-                .. " Use the Guild button (or /rcpl version guild) to check your guild instead.")
+                .. " Use "Check the guild" (or /rcpl version guild) to check your guild instead.")
             return
         end
     end
