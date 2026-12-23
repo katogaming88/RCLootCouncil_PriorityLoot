@@ -107,12 +107,6 @@ local function Open(show)
     end
 end
 
-BUILD.awards = function(page)
-    local y = Heading(page, "Season awards", "Everything given out this season. This becomes a page here soon.")
-    ActionRow(page, y - 10, "Open season awards", "The awards window, where an award can be removed",
-        Open(function() RCPL_ShowAwardsFrame() end))
-end
-
 BUILD.versions = function(page)
     local y = Heading(page, "Addon versions", "Who has the addon, and which version. This becomes a page here soon.") - 10
     ActionRow(page, y, "Check the group", "Opens the version check and checks your group now", Open(function()

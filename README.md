@@ -157,6 +157,7 @@ RCLootCouncil_PriorityLoot/
 │   ├── lootFrame.lua                 raider loot frame overlay
 │   ├── importFrame.lua               pasted export string import, Base64 decoder
 │   ├── dataPage.lua                  Priority data page of the Raid Hub window (import, send, who has the same data)
+│   ├── awardsPage.lua                Season awards page of the Raid Hub window (/rcpl awards)
 │   ├── prioSync.lua                  raid/party broadcast of imported data
 │   └── prioPage.lua                  Priority order page of the Raid Hub window (/rcpl prio)
 ├── Libs/
