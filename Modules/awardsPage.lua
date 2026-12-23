@@ -43,6 +43,21 @@ function RCPL_AwardsPage_Rows(awarded, filter)
     return rows
 end
 
+-- The item as shown: its link in its quality color. An award recorded by
+-- hand (/rcpl award) stored the link without the color part, so the color
+-- comes from the game's item info when the stored link has none.
+local function ItemText(e)
+    if not e.link then return "|cFF8c99abitem:" .. e.id .. "|r" end
+    if e.link:find("^|c") then return e.link end
+    local quality = select(3, C_Item.GetItemInfo(tonumber(e.id) or 0))
+    if not quality then
+        if C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(tonumber(e.id) or 0) end
+        return e.link
+    end
+    local r, g, b = C_Item.GetItemQualityColor(quality)
+    return string.format("|cFF%02x%02x%02x%s|r", r * 255 + 0.5, g * 255 + 0.5, b * 255 + 0.5, e.link)
+end
+
 StaticPopupDialogs["RCPL_REMOVE_AWARDS"] = {
     text = "Remove %d award(s)?",
     button1 = "Remove", button2 = "Cancel",
@@ -164,7 +179,7 @@ RCPL_HubPages.awards = function(page)
         nextChoice = 0
         for i, e in ipairs(list) do
             local r = Row(i)
-            r.item:SetText(e.link or ("|cFF8c99abitem:" .. e.id .. "|r"))
+            r.item:SetText(ItemText(e))
             -- Raiders flow left to right, wrapping when the row is full.
             local x, line = 0, 0
             for _, who in ipairs(e.players) do
@@ -211,4 +226,7 @@ RCPL_HubPages.awards = function(page)
         end)
     end)
     page:SetScript("OnHide", function() wipe(checked); nChecked = 0 end)
+    -- Item names and colors the game was still loading arrive here.
+    page:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    page:SetScript("OnEvent", function() if page:IsVisible() then page.Refresh() end end)
 end
