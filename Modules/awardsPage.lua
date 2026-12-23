@@ -119,9 +119,25 @@ RCPL_HubPages.awards = function(page)
         if not rows[i] then
             local r = CreateFrame("Frame", nil, content)
             r:SetPoint("RIGHT", content, "RIGHT")
-            r.item = S.Text(r, "GameFontHighlight")
-            r.item:SetPoint("TOPLEFT", 2, -6)
+            -- The item is a real link: hover for its tooltip, shift-click to
+            -- put it in chat.
+            local b = CreateFrame("Button", nil, r)
+            b:SetPoint("TOPLEFT", 2, -4)
+            b:SetSize(ITEM_W - 10, 20)
+            r.item = S.Text(b, "GameFontHighlight")
+            r.item:SetPoint("LEFT")
             r.item:SetWidth(ITEM_W - 10)
+            b:SetScript("OnEnter", function(self)
+                if not self.hyperlink then return end
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetHyperlink(self.hyperlink)
+                GameTooltip:Show()
+            end)
+            b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            b:SetScript("OnClick", function(self)
+                if self.fullLink and HandleModifiedItemClick then HandleModifiedItemClick(self.fullLink) end
+            end)
+            r.itemBtn = b
             local line = S.Solid(r, C.line, "BORDER")
             line:SetPoint("BOTTOMLEFT")
             line:SetPoint("BOTTOMRIGHT")
@@ -180,6 +196,8 @@ RCPL_HubPages.awards = function(page)
         for i, e in ipairs(list) do
             local r = Row(i)
             r.item:SetText(ItemText(e))
+            r.itemBtn.hyperlink = (e.link and e.link:match("|H(item:[^|]+)|h")) or ("item:" .. e.id)
+            r.itemBtn.fullLink = ItemText(e)
             -- Raiders flow left to right, wrapping when the row is full.
             local x, line = 0, 0
             for _, who in ipairs(e.players) do
