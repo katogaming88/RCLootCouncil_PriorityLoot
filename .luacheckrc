@@ -121,7 +121,7 @@ globals = {
     "RCPL_ImportString",
     "RCPL_DataPage_OpenImport",
     "RCPL_AwardsPage_Rows",
-    "RCPL_ShowVersionCheckFrame",
+    "RCPL_VersionCheck_Rows",
     "RCPL_ShowHub",
     "RCPL_SetMinimapButtonShown",
     "RCPL_OnAddonCompartmentClick",
