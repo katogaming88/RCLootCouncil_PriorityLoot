@@ -120,7 +120,7 @@ globals = {
     "RCPL_CreateStyledButton",
     "RCPL_ImportString",
     "RCPL_DataPage_OpenImport",
-    "RCPL_ShowAwardsFrame",
+    "RCPL_AwardsPage_Rows",
     "RCPL_ShowVersionCheckFrame",
     "RCPL_ShowHub",
     "RCPL_SetMinimapButtonShown",

@@ -327,7 +327,7 @@ SlashCmdList["RCPL"] = function(input)
     elseif cmd == "status" then
         RCPL_ShowHub("data")
     elseif cmd == "awards" then
-        RCPL_ShowAwardsFrame()
+        RCPL_ShowHub("awards")
     elseif cmd == "award" then
         HandleAwardSubcommand(rest, false)
     elseif cmd == "unaward" then
