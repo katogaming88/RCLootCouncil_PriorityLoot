@@ -155,7 +155,8 @@ RCLootCouncil_PriorityLoot/
 │   ├── voteWindow.lua                our own voting window (replaces RCLootCouncil's by default)
 │   ├── votingFrame.lua               voting frame column injection
 │   ├── lootFrame.lua                 raider loot frame overlay
-│   ├── importFrame.lua               in-game import UI, Base64 decoder
+│   ├── importFrame.lua               pasted export string import, Base64 decoder
+│   ├── dataPage.lua                  Priority data page of the Raid Hub window (import, send, who has the same data)
 │   ├── prioSync.lua                  raid/party broadcast of imported data
 │   └── prioPage.lua                  Priority order page of the Raid Hub window (/rcpl prio)
 ├── Libs/

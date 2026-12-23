@@ -218,6 +218,7 @@ function RCPLSync:Broadcast(reason, silent)
     end
     self:Send("group", COMMAND_DATA, payload)
     self:Send("group", COMMAND_SHOW_ALL, payload.team and payload.team.id or RCPL_DB.team, RCPL_Data_ShowAll())
+    self.lastSentAt = time()   -- shown on the Priority data page
     Log.debug("Broadcast sent (%s): %d player(s), %d priority item(s)", tostring(reason), playerCount, priorityCount)
     return true
 end

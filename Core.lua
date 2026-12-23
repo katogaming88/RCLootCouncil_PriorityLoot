@@ -289,7 +289,8 @@ SlashCmdList["RCPL"] = function(input)
     if cmd == "" then
         RCPL_ShowHub()
     elseif cmd == "import" then
-        RCPL_ShowImportFrame()
+        RCPL_ShowHub("data")
+        if RCPL_DataPage_OpenImport then RCPL_DataPage_OpenImport() end
     elseif cmd == "prio" then
         RCPL_ShowHub("prio")
     elseif cmd == "reset" then
@@ -324,7 +325,7 @@ SlashCmdList["RCPL"] = function(input)
             print("|cFFFF4444[RCPL]|r Sync module not loaded.")
         end
     elseif cmd == "status" then
-        RCPL_ShowSyncStatusFrame()
+        RCPL_ShowHub("data")
     elseif cmd == "awards" then
         RCPL_ShowAwardsFrame()
     elseif cmd == "award" then
