@@ -55,18 +55,18 @@ A World of Warcraft addon (patch **12.1.5 – Midnight**) that integrates with [
 
 | Command | Description |
 |---|---|
-| `/rcpl import` | Open the import window. |
+| `/rcpl import` | Open the Priority data page with the paste box ready. |
 | `/rcpl prio` | Open the Priority order page of the Raid Hub window. Every raider's place for the master looter/loot council (and for raiders when the council turned on "Raiders see the whole order"); otherwise only your own. |
 | `/rcpl broadcast` | (Re-)send your currently-stored priority data to the raid/party. Happens automatically after an import; use this to manually resend (e.g. to a raid that's since grown). |
 | `/rcpl sync` | Ask the raid/party to (re-)send their priority data to you. Useful if you joined/reloaded after the automatic roster-change resync window already passed. |
-| `/rcpl status` | Open the Sync Status window and see, per raid/party member, whether their priority data matches yours (Match/Different/No data/Waiting...). Click "Check Group" to run it. A per-row Push button (and "Force Push All") whispers your data straight to anyone not matching, instead of waiting for the next roster-change resync -- only actually lands if you're the raid/party leader, same rule as `/rcpl broadcast`. |
+| `/rcpl status` | Open the Priority data page: who in the group has the same data as you, and a "Send to <name>" button for anyone with an older copy (only lands if you're the raid/party leader, same rule as `/rcpl broadcast`). |
 | `/rcpl reset` | Clear the priority data of the team shown. `/rcpl reset all` clears every team's. |
 | `/rcpl version` | Open the version checker -- shows your own version immediately; Guild/Group buttons trigger the actual poll (never an automatic one, matching base RCLootCouncil's own version checker). Aliases: `ver`, `v`. |
 | `/rcpl version guild` | Same window, but also fires the guild poll immediately -- a shortcut for chat-only workflows. |
 | `/rcpl window <mode>` | Which voting window opens: `replace` (ours only, the default), `alongside` (both) or `off` (RCLootCouncil's only). With no mode, says the current one. Also on the Settings page of the Raid Hub window. |
 | `/rcpl debug` | Toggle debug logging on or off. Persisted across sessions in `RCPL_DB.debug`. Accepts `on`, `off`, `1`, `0`. |
 | `/rcpl log` | Open the Log page of the Raid Hub window. Subcommands: `dump` (prints to chat), `clear` (empties the buffer). |
-| `/rcpl` | Open (or close) the Raid Hub window, also from the minimap button. A side menu holds Priority order, Priority data (Import, Send to everyone, Ask the group, Who has it), Season awards, Addon versions, Settings (voting window, minimap button, debug logging, clearing saved data) and Log. Import is only enabled for council/ML, the current raid/party leader, or anyone ungrouped -- the same people the import window itself lets through. |
+| `/rcpl` | Open (or close) the Raid Hub window, also from the minimap button. A side menu holds Priority order, Priority data (Import, Send to everyone, Ask the group for theirs, who has the same data), Season awards, Addon versions, Settings (voting window, minimap button, debug logging, clearing saved data) and Log. Import is only enabled for council/ML, the current raid/party leader, or anyone ungrouped -- the same people the import itself lets through. |
 
 ### Logging
 

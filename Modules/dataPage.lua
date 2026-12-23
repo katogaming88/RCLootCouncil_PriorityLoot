@@ -108,7 +108,7 @@ local function CanImport()
     local rc = RCPLAddon.rc
     if rc and (rc.isCouncil or rc.isMasterLooter) then return true end
     local sync = Sync()
-    return sync ~= nil and sync:IsLocalPlayerLeader()
+    return sync == nil or sync:IsLocalPlayerLeader()   -- no sync module = no group rules to follow
 end
 
 local function Count(t)
@@ -292,7 +292,12 @@ RCPL_HubPages.data = function(page)
         end
     end)
     openPaste = function()
-        if not CanImport() then return end
+        if not CanImport() then
+            local leader = Sync() and Sync():GetLeaderName() or "The raid leader"
+            print("|cFFFF4444[RCPL]|r Only the council, the master looter or the raid leader can import. "
+                .. leader .. " is the leader.")
+            return
+        end
         result:SetText("")
         paste:Show()
         box:SetFocus()
@@ -358,4 +363,7 @@ RCPL_HubPages.data = function(page)
     redraw = function()
         if page:IsVisible() then page.Refresh() end
     end
+    -- Opened from the side menu, the page is already on screen when it is
+    -- built, so OnShow never fires for the first visit.
+    StartCheck()
 end
