@@ -86,7 +86,7 @@ local function GetGroupLeaderName()
 end
 
 -- Full-name ("Name-Realm") of every other raid/party member, for seeding the
--- Sync Status window's row list up front (same reasoning as Core.lua's own
+-- Priority data page's check up front (same reasoning as Core.lua's own
 -- StartVersionCheck: show who hasn't replied yet rather than staying blank
 -- until the timeout) and as the pool ForcePushAllMissing() below iterates.
 local function GetGroupMemberNames()
@@ -218,6 +218,7 @@ function RCPLSync:Broadcast(reason, silent)
     end
     self:Send("group", COMMAND_DATA, payload)
     self:Send("group", COMMAND_SHOW_ALL, payload.team and payload.team.id or RCPL_DB.team, RCPL_Data_ShowAll())
+    self.lastSentAt = time()   -- shown on the Priority data page
     Log.debug("Broadcast sent (%s): %d player(s), %d priority item(s)", tostring(reason), playerCount, priorityCount)
     return true
 end
@@ -281,10 +282,8 @@ function RCPLSync:ForcePush(name)
     Log.debug("Force-pushed prio_data to %s", name)
 end
 
--- Whispers every currently-known non-matching row (Modules/prioSyncStatusFrame.lua
--- tracks the last status check's results) -- the bulk "Force Push All" button.
--- Silently skips a name the frame doesn't have a row for; the frame is the
--- only source of "who's missing/different" this module keeps.
+-- Whispers each name given (the older-copy list of Modules/dataPage.lua) --
+-- a bulk push.
 --
 -- Checks CommsRestrictions and leader status once up front rather than
 -- letting ForcePush()'s own per-name checks fire once per name -- otherwise
@@ -323,7 +322,7 @@ end
 
 -- True only while this client is waiting on replies from a check it itself
 -- started -- gates OnStatusReplyReceived below so a client that never called
--- StartStatusCheck() (i.e. everyone but whoever clicked "Check Group") just
+-- StartStatusCheck() (i.e. everyone but whoever opened the Priority data page) just
 -- ignores the reply traffic passing through the group channel instead of
 -- feeding a status frame it never opened. Reset by FinalizeStatusCheck()
 -- after STATUS_TIMEOUT, same shot-lived-window shape as Core.lua's own
@@ -336,9 +335,9 @@ local statusCheckTimer = nil
 -- compare it against what they already have and reply on that same channel
 -- (mirrors Core.lua's StartVersionCheck/OnVersionCheckMessage exactly --
 -- reply-on-distribution rather than a private whisper back, so this needs no
--- Data.Player resolution for the common case). Modules/prioSyncStatusFrame.lua
+-- Data.Player resolution for the common case). Modules/dataPage.lua
 -- renders replies live as they arrive. Returns the list of names seeded (so
--- the caller can pre-populate "Waiting..." rows) or nil plus a reason string
+-- the caller can pre-populate the check) or nil plus a reason string
 -- when the check can't start.
 function RCPLSync:StartStatusCheck()
     if not (IsInRaid() or IsInGroup()) then

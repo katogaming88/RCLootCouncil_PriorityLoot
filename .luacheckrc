@@ -118,7 +118,8 @@ globals = {
     "RCPL_CreateHeaderStrip",
     "RCPL_CreateStyledTitle",
     "RCPL_CreateStyledButton",
-    "RCPL_ShowImportFrame",
+    "RCPL_ImportString",
+    "RCPL_DataPage_OpenImport",
     "RCPL_ShowAwardsFrame",
     "RCPL_ShowVersionCheckFrame",
     "RCPL_ShowHub",
@@ -130,12 +131,10 @@ globals = {
     "RCPL_VersionCheck_SeedWaiting",
     "RCPL_VersionCheck_UpdateRow",
     "RCPL_VersionCheck_MarkMissing",
-    "RCPL_ShowSyncStatusFrame",
-    "RCPL_StartSyncStatusCheck",
     "RCPL_SyncStatus_Reset",
-    "RCPL_SyncStatus_SeedWaiting",
     "RCPL_SyncStatus_UpdateRow",
     "RCPL_SyncStatus_MarkMissing",
+    "RCPL_SyncStatus_Summary",
 
     -- Centralised logger (Modules/log.lua); used across Core.lua and modules
     "RCPL_Log",

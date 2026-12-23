@@ -23,19 +23,6 @@ local function Hex(color)
 end
 local BLUE, MUTED = Hex(C.blue), Hex(C.muted)
 
-local function Sync() return RCPLAddon:GetModule("RCPLPrioSync", true) end
-
--- Import is offered to the council, the master looter, the group leader or
--- anyone ungrouped: the only people the import itself accepts
--- (prioSync.lua's IsLocalPlayerLeader). Read on every show, since
--- leadership and council can change mid-raid.
-local function CanImport()
-    local rc = RCPLAddon.rc
-    if rc and (rc.isCouncil or rc.isMasterLooter) then return true end
-    local sync = Sync()
-    return sync ~= nil and sync:IsLocalPlayerLeader()
-end
-
 -- "Katorri-Stormrage | Phoenix | Imported 2026-12-22 14:05", name in class
 -- color and the time colored by age (the same scale /rcpl prio uses).
 local function SubtitleText()
@@ -118,26 +105,6 @@ local function Open(show)
         frame:Hide()
         show(...)
     end
-end
-
-BUILD.data = function(page)
-    local y = Heading(page, "Priority data", "Get the priority data in, and share it with the group.") - 10
-    page.import = ActionRow(page, y, "Import", "Paste the export from Raid Hub (Raid Hub Sync does it for you)",
-        Open(function() RCPL_ShowImportFrame() end), true)
-    ActionRow(page, y - 34, "Send to everyone", "Send your priority data to everyone in the group", function()
-        local sync = Sync()
-        if sync then sync:Broadcast("manual") end
-    end)
-    ActionRow(page, y - 68, "Ask the group", "Ask the group to send their priority data to you", function()
-        local sync = Sync()
-        if sync then
-            sync:RequestSync()
-            print("|cFF00FF00[RCPL]|r Asked the group for their priority data.")
-        end
-    end)
-    ActionRow(page, y - 102, "Who has it", "Who in the group has the same data, and send it to who does not",
-        Open(function() RCPL_ShowSyncStatusFrame() end))
-    page.Refresh = function() page.import:SetEnabled(CanImport()) end
 end
 
 BUILD.awards = function(page)
