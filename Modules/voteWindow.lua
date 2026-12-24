@@ -26,7 +26,7 @@ local C, Solid, Outline, Text = RCPL_Style.C, RCPL_Style.Solid, RCPL_Style.Outli
 local StyleScrollBar = RCPL_Style.StyleScrollBar
 
 local ROW_H   = 28
-local WIDTH   = 887
+local WIDTH   = 907
 local HEIGHT  = 520
 local TAB_SZ  = 30
 
@@ -35,18 +35,18 @@ local COLS = {
     { key = "name",     x = 10,  w = 130, title = "Name" },
     { key = "response", x = 145, w = 170, title = "Response" },
     { key = "prio",     x = 320, w = 90,  title = "Priority" },
-    { key = "sim",      x = 415, w = 50,  title = "Sim",   just = "CENTER" },
-    { key = "ilvl",     x = 470, w = 45,  title = "ilvl",  just = "CENTER" },
-    { key = "diff",     x = 515, w = 40,  title = "Diff",  just = "CENTER" },
+    { key = "sim",      x = 415, w = 70,  title = "Sim",   just = "CENTER" },
+    { key = "ilvl",     x = 490, w = 45,  title = "ilvl",  just = "CENTER" },
+    { key = "diff",     x = 535, w = 40,  title = "Diff",  just = "CENTER" },
     -- What the candidate has equipped in this slot (two for rings/trinkets),
     -- as in RCLootCouncil's own g1/g2 columns.
-    { key = "gear1",    x = 557, w = 20,  title = L["g1"], just = "CENTER", gear = true },
-    { key = "gear2",    x = 581, w = 20,  title = L["g2"], just = "CENTER", gear = true },
-    { key = "roll",     x = 603, w = 40,  title = "Roll",  just = "CENTER" },
-    { key = "votes",    x = 643, w = 45,  title = "Votes", just = "CENTER" },
-    { key = "note",     x = 693, w = 22,  title = "" },
+    { key = "gear1",    x = 577, w = 20,  title = L["g1"], just = "CENTER", gear = true },
+    { key = "gear2",    x = 601, w = 20,  title = L["g2"], just = "CENTER", gear = true },
+    { key = "roll",     x = 623, w = 40,  title = "Roll",  just = "CENTER" },
+    { key = "votes",    x = 663, w = 45,  title = "Votes", just = "CENTER" },
+    { key = "note",     x = 713, w = 22,  title = "" },
 }
-local VOTE_X, AWARD_X, BTN_W = 718, 796, 72
+local VOTE_X, AWARD_X, BTN_W = 738, 816, 72
 local RESPONSE_X = 145
 
 local frame
@@ -464,9 +464,9 @@ local function SortedCandidates(entry, itemID)
         if not ok or show then
             local prioText, prioColor = RCPL_Data_GetPlayerPriority(name, itemID, entry.equipLoc, entry.link)
             local response = addon:GetResponse(entry.typeCode or entry.equipLoc, cand.response) or {}
-            local simText, gain, stale = RCPL_Data_SimText(name, itemID, entry.link)
+            local simText, gain = RCPL_Data_SimText(name, itemID, entry.link)
             list[#list + 1] = {
-                simText = simText, gain = gain or -math.huge, stale = stale,
+                simText = simText, gain = gain or -math.huge,
                 name = name, cand = cand, response = response,
                 prioText = prioText, prioColor = prioColor, prioRank = PriorityRank(prioText),
             }
@@ -503,7 +503,6 @@ local function DrawRow(r, session, entry, item)
     r.cells.prio:SetTextColor(item.prioColor.r, item.prioColor.g, item.prioColor.b)
 
     r.cells.sim:SetText(item.simText)
-    r.cells.sim:SetAlpha(item.stale and 0.5 or 1)  -- out of date, as in the loot popup
 
     local ilvl = tonumber(cand.ilvl)
     r.cells.ilvl:SetText(ilvl and addon.round(ilvl) or "")

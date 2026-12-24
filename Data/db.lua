@@ -14,6 +14,7 @@ local COLOR_GREEN  = { r = 0.0, g = 1.0, b = 0.0 }
 local COLOR_YELLOW = { r = 1.0, g = 1.0, b = 0.0 }
 local COLOR_ORANGE = { r = 1.0, g = 0.5, b = 0.0 }
 local COLOR_GREY   = { r = 0.6, g = 0.6, b = 0.6 }
+local COLOR_WHITE  = { r = 1.0, g = 1.0, b = 1.0 }
 
 local function OrdinalLabel(n)
     if     n == 1 then return "1st"
@@ -27,10 +28,9 @@ local function RankColor(rank)
     if     rank == 1 then return COLOR_GREEN
     elseif rank == 2 then return COLOR_YELLOW
     elseif rank == 3 then return COLOR_ORANGE
-    -- Anyone below 3rd priority is unlikely to actually receive the item,
-    -- so fade them to grey rather than keep stretching the same orange
-    -- across an arbitrarily long tail of ranks.
-    else                   return COLOR_GREY
+    -- Below 3rd, plain white: no rank color, but not grey, which read as
+    -- disabled (Kat, 2026-12-24).
+    else                   return COLOR_WHITE
     end
 end
 
@@ -890,6 +890,13 @@ function RCPL_Data_SimGain(playerName, itemID, track)
     return gain, false
 end
 
+-- A sim gain as shown everywhere. An out-of-date one is orange and says "old":
+-- dimmed, it looked like any other grey text.
+function RCPL_Data_GainText(gain, stale)
+    local text = string.format("%.2f%%", gain)
+    return stale and ("|cffff9933" .. text .. " old|r") or text
+end
+
 -- A candidate's sim gain for the drop, at its difficulty, as the voting window
 -- shows it (#62): the text ("" with no sim or an unknown difficulty), the gain
 -- for sorting, and whether the sim is out of date. A tier token's gain is
@@ -899,7 +906,7 @@ function RCPL_Data_SimText(playerName, itemID, itemLink)
     if not track then return "" end
     local gain, stale = RCPL_Data_SimGain(playerName, itemID, track)
     if not gain then return "" end
-    return string.format("%.2f%%", gain), gain, stale
+    return RCPL_Data_GainText(gain, stale), gain, stale
 end
 
 local function Before(a, b)

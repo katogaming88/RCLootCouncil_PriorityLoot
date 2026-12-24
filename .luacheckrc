@@ -84,6 +84,7 @@ globals = {
     "RCPL_Data_SlotWishes",
     "RCPL_Data_SimGain",
     "RCPL_Data_SimText",
+    "RCPL_Data_GainText",
     "RCPL_Data_SetTeamSims",
     "RCPL_Data_ResetData",
     "RCPL_Data_TeamKey",

@@ -94,7 +94,7 @@ describe("wishes in this slot (#65)", function()
         load({ [ME] = {} }, {}, { H = { gains = { ["100"] = { [ME] = 1.5 } }, outOfDate = { ME } } })
 
         local text, gain, stale = RCPL_Data_SimText(ME, 100, LINK)
-        assert.same({ "1.50%", 1.5, true }, { text, gain, stale })
+        assert.same({ "|cffff99331.50% old|r", 1.5, true }, { text, gain, stale })
         assert.equals("", RCPL_Data_SimText(ME, 101, LINK))
         mocks.setInstanceInfo("raid", 16)
         assert.equals("", RCPL_Data_SimText(ME, 100, LINK))

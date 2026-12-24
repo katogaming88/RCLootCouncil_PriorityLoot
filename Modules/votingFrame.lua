@@ -46,7 +46,7 @@ function RCPLVotingFrame:InjectColumn()
     RCVotingFrame:AddColumn({
         colName      = "RCPL_sim",
         name         = "Sim",
-        width        = 50,
+        width        = 70,
         align        = "CENTER",
         DoCellUpdate = RCPLVotingFrame.SetCellSim,
     }, "RCPL_priority", "after")
@@ -57,12 +57,11 @@ function RCPLVotingFrame.SetCellSim(rowFrame, frame, data, cols, row, realrow, c
     local lootTable = rowData and addon:GetLootTable()
     local entry = lootTable and lootTable[currentSession]
     if not entry then return frame.text:SetText("") end
-    local text, gain, stale = RCPL_Data_SimText(rowData.name, entry.itemID, entry.link)
+    local text, gain = RCPL_Data_SimText(rowData.name, entry.itemID, entry.link)
     rowData.cols = rowData.cols or {}
     rowData.cols[column] = rowData.cols[column] or {}
     rowData.cols[column].value = gain or -1000  -- no sim sorts last
     frame.text:SetText(text)
-    frame.text:SetAlpha(stale and 0.5 or 1)
 end
 
 function RCPLVotingFrame:OnSessionChanged(msg, s)

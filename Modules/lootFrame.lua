@@ -14,10 +14,6 @@ local RCPLootFrame = RCPLAddon:NewModule("RCPLootFrame", "AceHook-3.0", "AceTime
 -- cyan RCLootCouncil gives the item type beside it.
 local WISHLIST_FALLBACK_COLOR = { r = 1.0, g = 0.4, b = 0.75 }
 
--- 4th and 5th are white here, not the voting frame's grey, which read as
--- disabled on the card (Kat, 2026-12-24).
-local LOW_PLACE_COLOR = { r = 1.0, g = 1.0, b = 1.0 }
-
 local ROW_HEIGHT = 24
 local POPUP_WIDTH = 430
 
@@ -47,7 +43,7 @@ local function Hex(color)
 end
 
 local function GainText(row)
-    return row.gain and string.format("%.2f%%", row.gain) or ""
+    return row.gain and RCPL_Data_GainText(row.gain, row.stale) or ""
 end
 
 -- A shown place is 5 at most, so no 11th or 21st to special-case.
@@ -70,7 +66,7 @@ local function LineText(wishes)
         parts[#parts + 1] = "Awarded"
     elseif row.place then
         parts[#parts + 1] = "Priority: " .. Ordinal(row.place)
-        color = row.place > 3 and LOW_PLACE_COLOR or RCPL_Data_RankColor(row.place)
+        color = RCPL_Data_RankColor(row.place)
     elseif row.listed then
         parts[#parts + 1] = "On wishlist"
         color = WISHLIST_FALLBACK_COLOR
@@ -109,7 +105,7 @@ local function BuildPopup()
         fs:SetText(text)
     end
     Head("Item", "TOPLEFT", 34, "LEFT")
-    Head("Priority", "TOPRIGHT", -76, "RIGHT")
+    Head("Priority", "TOPRIGHT", -91, "RIGHT")
     Head("Sim", "TOPRIGHT", -12, "RIGHT")
 
     local close = CreateFrame("Button", nil, f)
@@ -153,7 +149,7 @@ local function PopupLine(i)
     line.gain = S.Text(line, "GameFontHighlight", "RIGHT")
     line.gain:SetPoint("RIGHT", -11, 0)
     line.place = S.Text(line, "GameFontHighlight", "RIGHT")
-    line.place:SetPoint("RIGHT", -75, 0)
+    line.place:SetPoint("RIGHT", -90, 0)
     line.name = S.Text(line, "GameFontHighlight")
     line.name:SetPoint("LEFT", line.icon, "RIGHT", 7, 0)
     line:SetScript("OnEnter", function(self)
@@ -208,9 +204,8 @@ function ShowPopup(entry)
         line.num:SetText(row.n)
         line.place:SetText(PlaceText(row))
         line.gain:SetText(GainText(row))
-        line.gain:SetAlpha(row.stale and 0.5 or 1)
         -- The name takes what the two columns leave.
-        line.name:SetWidth(POPUP_WIDTH - 190)
+        line.name:SetWidth(POPUP_WIDTH - 205)
         FillItem(line, row.id)
         line:Show()
     end
