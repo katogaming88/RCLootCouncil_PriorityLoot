@@ -1,7 +1,7 @@
 -- Modules\lootFrame.lua
 -- Adds to RCLootCouncil's loot frame: on each item card a short line about the
--- local player ("Priority: 3rd  1.76%") and a button that opens "Wishes in this slot"
--- (#65). The frame itself, and the responses it sends, are left alone. The
+-- local player ("Priority: 3rd  1.76%  2 wishes") and, beside the card, "Wishes
+-- in this slot" (#65). The frame itself, and the responses it sends, are left alone. The
 -- data rules, including what a raider is never told, are in Data/db.lua.
 
 local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil", true)
@@ -24,7 +24,8 @@ local POPUP_WIDTH = 430
 -- RCLootCouncil reuses entry widgets, so our pieces are kept per entry.
 local extras = {}
 local popup, openEntry
--- The popup starts open. Closing it with the arrow holds until the next loot frame.
+-- The popup starts open and follows the card under the mouse. Closing it with
+-- its X holds until the next loot frame.
 local closedByUser = false
 
 local function GetItemIDFromLink(link)
@@ -83,10 +84,6 @@ local function HidePopup()
     if popup then popup:Hide() end
 end
 
-local function SetArrow(arrow, open)
-    arrow:SetText(arrow.count .. (open and "  <" or "  >"))
-end
-
 local function BuildPopup()
     local S = RCPL_Style
     local f = CreateFrame("Frame", nil, UIParent)
@@ -113,9 +110,22 @@ local function BuildPopup()
     Head("Priority", "TOPRIGHT", -76, "RIGHT")
     Head("Sim", "TOPRIGHT", -12, "RIGHT")
 
+    local close = CreateFrame("Button", nil, f)
+    close:SetSize(20, 20)
+    close:SetPoint("TOPRIGHT", -4, -6)
+    close.x = S.Text(close, "GameFontHighlight", "CENTER")
+    close.x:SetPoint("CENTER")
+    close.x:SetText("x")
+    close.x:SetTextColor(unpack(S.C.muted))
+    close:SetScript("OnEnter", function(self) self.x:SetTextColor(unpack(S.C.text)) end)
+    close:SetScript("OnLeave", function(self) self.x:SetTextColor(unpack(S.C.muted)) end)
+    close:SetScript("OnClick", function()
+        closedByUser = true
+        HidePopup()
+    end)
+
     f.lines = {}
     f:SetScript("OnHide", function(self)
-        if openEntry and extras[openEntry] then SetArrow(extras[openEntry].arrow, false) end
         openEntry = nil
         self:Hide() -- stays closed when the loot frame comes back
     end)
@@ -198,29 +208,25 @@ local function ShowPopup(entry)
     popup:SetPoint("TOPLEFT", entry.frame, "TOPRIGHT", 2, 0)
     popup:Show()
     openEntry = entry
-    SetArrow(extras[entry].arrow, true)
 end
 
 local function GetExtras(entry)
     if extras[entry] then return extras[entry] end
-    -- RCLootCouncil's own button, so it matches the response buttons. Text,
-    -- not a bare arrow, which was too easy to miss.
-    local arrow = addon:CreateButton("", entry.frame)
-    arrow:SetHeight(18)
-    arrow:SetFrameLevel(entry.frame:GetFrameLevel() + 2)
-    arrow:SetScript("OnClick", function()
-        closedByUser = openEntry == entry
-        if closedByUser then HidePopup() else ShowPopup(entry) end
-    end)
-    arrow:Hide()
-
     local below = entry.frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     below:SetPoint("TOP", entry.frame, "BOTTOM", 0, 12)
+
+    -- Hovering a card moves the popup to it. Motion only, so clicks and
+    -- dragging the loot frame still pass through.
+    entry.frame:SetMouseMotionEnabled(true)
+    entry.frame:SetMouseClickEnabled(false)
+    entry.frame:HookScript("OnEnter", function()
+        if openEntry ~= entry and not closedByUser and extras[entry].wishes then ShowPopup(entry) end
+    end)
 
     entry.frame:HookScript("OnHide", function()
         if openEntry == entry then HidePopup() end
     end)
-    extras[entry] = { arrow = arrow, below = below }
+    extras[entry] = { below = below }
     return extras[entry]
 end
 
@@ -228,7 +234,6 @@ local function UpdateEntry(entry, item, playerName)
     if not entry.frame then return end
     local ex = GetExtras(entry)
     ex.below:SetText("")
-    ex.arrow:Hide()
     ex.wishes = nil
 
     local itemID = item and GetItemIDFromLink(item.link)
@@ -238,6 +243,11 @@ local function UpdateEntry(entry, item, playerName)
     local more = wishes and (#wishes.rows > 1 or (#wishes.rows == 1 and not wishes.dropped))
     local beside = WowauditActive()
 
+    if more then
+        local count = "|cff8c99ab" .. (#wishes.rows == 1 and "1 wish" or (#wishes.rows .. " wishes")) .. "|r"
+        text = text and (text .. "   " .. count) or count
+    end
+
     if beside then
         ex.below:SetText(text or "")
     elseif text and entry.itemLvl then
@@ -246,27 +256,17 @@ local function UpdateEntry(entry, item, playerName)
         entry.itemLvl:SetText((entry.itemLvl:GetText() or "") .. "   " .. text)
     end
 
-    if more then
-        ex.wishes = wishes
-        ex.arrow.count = #wishes.rows == 1 and "1 wish" or (#wishes.rows .. " wishes")
-        SetArrow(ex.arrow, false)
-        ex.arrow:SetWidth(ex.arrow:GetTextWidth() + 16)
-        ex.arrow:ClearAllPoints()
-        ex.arrow:SetPoint("LEFT", beside and ex.below or entry.itemLvl, "RIGHT", 6, 0)
-        ex.arrow:Show()
-    end
+    if more then ex.wishes = wishes end
 
     if entry.bonuses and entry.itemLvl then
         entry.bonuses:ClearAllPoints()
-        entry.bonuses:SetPoint("LEFT", (more and not beside) and ex.arrow or entry.itemLvl, "RIGHT",
-            (more and not beside) and 4 or 1, 0)
+        entry.bonuses:SetPoint("LEFT", entry.itemLvl, "RIGHT", 1, 0)
     end
 
     -- RCLootCouncil sized the card before our text: widen it to fit. Its
     -- EntryManager:Update then gives every card the widest one's width.
     if entry.icon and entry.itemLvl and entry.width then
         local needed = 26 + entry.icon:GetWidth() + entry.itemLvl:GetStringWidth()
-            + ((more and not beside) and ex.arrow:GetWidth() + 10 or 0)
             + (entry.bonuses and entry.bonuses:GetStringWidth() or 0)
         entry.width = math.max(entry.width, needed)
     end
