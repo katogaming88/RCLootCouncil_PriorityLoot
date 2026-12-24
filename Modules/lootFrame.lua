@@ -14,6 +14,10 @@ local RCPLootFrame = RCPLAddon:NewModule("RCPLootFrame", "AceHook-3.0", "AceTime
 -- cyan RCLootCouncil gives the item type beside it.
 local WISHLIST_FALLBACK_COLOR = { r = 1.0, g = 0.4, b = 0.75 }
 
+-- 4th and 5th are white here, not the voting frame's grey, which read as
+-- disabled on the card (Kat, 2026-12-24).
+local LOW_PLACE_COLOR = { r = 1.0, g = 1.0, b = 1.0 }
+
 local ROW_HEIGHT = 24
 local POPUP_WIDTH = 430
 
@@ -63,7 +67,7 @@ local function LineText(wishes)
         parts[#parts + 1] = "Awarded"
     elseif row.place then
         parts[#parts + 1] = "Priority: " .. Ordinal(row.place)
-        color = RCPL_Data_RankColor(row.place)
+        color = row.place > 3 and LOW_PLACE_COLOR or RCPL_Data_RankColor(row.place)
     elseif row.listed then
         parts[#parts + 1] = "On wishlist"
         color = WISHLIST_FALLBACK_COLOR
