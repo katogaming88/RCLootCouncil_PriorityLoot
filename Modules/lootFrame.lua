@@ -1,6 +1,6 @@
 -- Modules\lootFrame.lua
 -- Adds to RCLootCouncil's loot frame: on each item card a short line about the
--- local player ("#2  Priority: 3rd  1.76%") and an arrow that opens "Wishes in this slot"
+-- local player ("Priority: 3rd  1.76%") and an arrow that opens "Wishes in this slot"
 -- (#65). The frame itself, and the responses it sends, are left alone. The
 -- data rules, including what a raider is never told, are in Data/db.lua.
 
@@ -59,7 +59,6 @@ local function LineText(wishes)
     local row = wishes and wishes.dropped
     if not row then return nil end
     local parts, color = {}, RCPL_Data_RankColor(99)
-    if #wishes.rows > 1 then parts[#parts + 1] = "#" .. row.n end
     if row.awarded then
         parts[#parts + 1] = "Awarded"
     elseif row.place then
