@@ -890,11 +890,12 @@ function RCPL_Data_SimGain(playerName, itemID, track)
     return gain, false
 end
 
--- A sim gain as shown everywhere. An out-of-date one is orange and says "old":
--- dimmed, it looked like any other grey text.
+-- A sim gain as shown everywhere: green for a gain, red for a loss, and orange
+-- with "old" when out of date (dimmed, it looked like any other grey text).
 function RCPL_Data_GainText(gain, stale)
     local text = string.format("%.2f%%", gain)
-    return stale and ("|cffff9933" .. text .. " old|r") or text
+    if stale then return "|cffff9933" .. text .. " old|r" end
+    return (gain < 0 and "|cffff5555" or "|cff33ff33") .. text .. "|r"
 end
 
 -- A candidate's sim gain for the drop, at its difficulty, as the voting window

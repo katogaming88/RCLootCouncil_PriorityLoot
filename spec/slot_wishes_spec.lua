@@ -100,6 +100,11 @@ describe("wishes in this slot (#65)", function()
         assert.equals("", RCPL_Data_SimText(ME, 100, LINK))
     end)
 
+    it("shows a gain green and a loss red", function()
+        assert.equals("|cff33ff331.50%|r", RCPL_Data_GainText(1.5))
+        assert.equals("|cffff5555-1.50%|r", RCPL_Data_GainText(-1.5))
+    end)
+
     it("takes the leader's sims for a saved team", function()
         load({ [ME] = {} }, {})
         assert.is_true(RCPL_Data_SetTeamSims("1", { M = { gains = { ["100"] = { [ME] = 3 } } } }))
