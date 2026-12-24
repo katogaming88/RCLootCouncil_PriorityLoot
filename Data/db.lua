@@ -890,6 +890,18 @@ function RCPL_Data_SimGain(playerName, itemID, track)
     return gain, false
 end
 
+-- A candidate's sim gain for the drop, at its difficulty, as the voting window
+-- shows it (#62): the text ("" with no sim or an unknown difficulty), the gain
+-- for sorting, and whether the sim is out of date. A tier token's gain is
+-- exported under the token itself.
+function RCPL_Data_SimText(playerName, itemID, itemLink)
+    local track = itemID and type(playerName) == "string" and CurrentTrack(itemLink)
+    if not track then return "" end
+    local gain, stale = RCPL_Data_SimGain(playerName, itemID, track)
+    if not gain then return "" end
+    return string.format("%.2f%%", gain), gain, stale
+end
+
 local function Before(a, b)
     if a.gain ~= b.gain then
         if a.gain and b.gain then return a.gain > b.gain end

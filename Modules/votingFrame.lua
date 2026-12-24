@@ -1,5 +1,5 @@
 -- Modules\votingFrame.lua
--- Injects a "Priority" column into the RCLootCouncil voting frame,
+-- Injects "Priority" and "Sim" columns into the RCLootCouncil voting frame,
 -- positioned immediately before the wowaudit Wishlist column.
 
 local addon = LibStub("AceAddon-3.0"):GetAddon("RCLootCouncil", true)
@@ -43,6 +43,26 @@ function RCPLVotingFrame:InjectColumn()
     else
         RCVotingFrame:AddColumn(spec, 8)
     end
+    RCVotingFrame:AddColumn({
+        colName      = "RCPL_sim",
+        name         = "Sim",
+        width        = 50,
+        align        = "CENTER",
+        DoCellUpdate = RCPLVotingFrame.SetCellSim,
+    }, "RCPL_priority", "after")
+end
+
+function RCPLVotingFrame.SetCellSim(rowFrame, frame, data, cols, row, realrow, column, fShow)
+    local rowData = fShow and data and data[realrow]
+    local lootTable = rowData and addon:GetLootTable()
+    local entry = lootTable and lootTable[currentSession]
+    if not entry then return frame.text:SetText("") end
+    local text, gain, stale = RCPL_Data_SimText(rowData.name, entry.itemID, entry.link)
+    rowData.cols = rowData.cols or {}
+    rowData.cols[column] = rowData.cols[column] or {}
+    rowData.cols[column].value = gain or -1000  -- no sim sorts last
+    frame.text:SetText(text)
+    frame.text:SetAlpha(stale and 0.5 or 1)
 end
 
 function RCPLVotingFrame:OnSessionChanged(msg, s)

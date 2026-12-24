@@ -90,6 +90,16 @@ describe("wishes in this slot (#65)", function()
         assert.is_nil(RCPL_Data_SimGain(ME, 100, "H"))
     end)
 
+    it("words a candidate's gain for the voting window, at the drop's difficulty (#62)", function()
+        load({ [ME] = {} }, {}, { H = { gains = { ["100"] = { [ME] = 1.5 } }, outOfDate = { ME } } })
+
+        local text, gain, stale = RCPL_Data_SimText(ME, 100, LINK)
+        assert.same({ "1.50%", 1.5, true }, { text, gain, stale })
+        assert.equals("", RCPL_Data_SimText(ME, 101, LINK))
+        mocks.setInstanceInfo("raid", 16)
+        assert.equals("", RCPL_Data_SimText(ME, 100, LINK))
+    end)
+
     it("takes the leader's sims for a saved team", function()
         load({ [ME] = {} }, {})
         assert.is_true(RCPL_Data_SetTeamSims("1", { M = { gains = { ["100"] = { [ME] = 3 } } } }))
