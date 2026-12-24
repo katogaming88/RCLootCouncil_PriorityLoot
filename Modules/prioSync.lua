@@ -40,6 +40,8 @@ local COMMAND_STATUS_REPL = "prio_status_repl"
 -- "Raiders see the whole order" (#111): its own message, after the data, so
 -- the data an older client compares stays the same and it just ignores this.
 local COMMAND_SHOW_ALL    = "prio_show_all"
+-- Sim gains (#65), their own message for the same reason.
+local COMMAND_SIMS        = "prio_sims"
 local ROSTER_DEBOUNCE     = 3   -- seconds
 local STATUS_TIMEOUT      = 10  -- seconds, matches Core.lua's own version-check timeout
 
@@ -218,6 +220,7 @@ function RCPLSync:Broadcast(reason, silent)
     end
     self:Send("group", COMMAND_DATA, payload)
     self:Send("group", COMMAND_SHOW_ALL, payload.team and payload.team.id or RCPL_DB.team, RCPL_Data_ShowAll())
+    self:Send("group", COMMAND_SIMS, payload.team and payload.team.id or RCPL_DB.team, RCPL_DB.sims or false)
     self.lastSentAt = time()   -- shown on the Priority data page
     Log.debug("Broadcast sent (%s): %d player(s), %d priority item(s)", tostring(reason), playerCount, priorityCount)
     return true
@@ -275,6 +278,7 @@ function RCPLSync:ForcePush(name)
         return
     end
     self:Send(target, COMMAND_DATA, payload)
+    self:Send(target, COMMAND_SIMS, payload.team and payload.team.id or RCPL_DB.team, RCPL_DB.sims or false)
     print(string.format(
         "|cFF00FF00[RCLootCouncil_PriorityLoot]|r Pushed priority data to %s (%d player(s), %d priority item(s)).",
         name, playerCount, priorityCount
@@ -536,6 +540,17 @@ local function OnShowAllReceived(data, sender)
     Log.debug("Raiders see the whole order for team %s: %s (from %s)", key, tostring(on), sender)
 end
 
+-- Sim gains, from the leader only. Our own import of that team protects them,
+-- as it does the data.
+local function OnSimsReceived(data, sender)
+    if sender == addon.Utils:UnitName("player") or sender ~= GetGroupLeaderName() then return end
+    local key = data[1]
+    local team = type(key) == "string" and RCPL_Data_Team(key)
+    if not team or team.importSource == "local" then return end
+    RCPL_Data_SetTeamSims(key, data[2])
+    Log.debug("Sim gains for team %s from %s", key, sender)
+end
+
 local function OnPrioRequestReceived(_, sender)
     if sender == addon.Utils:UnitName("player") then return end
     RCPLSync:Broadcast("requested by " .. tostring(sender), true)
@@ -613,6 +628,7 @@ function RCPLSync:OnInitialize()
         [COMMAND_STATUS_REQ]  = function(data, sender, command, distri) OnStatusRequestReceived(data, sender, command, distri) end,
         [COMMAND_STATUS_REPL] = function(data, sender) OnStatusReplyReceived(data, sender) end,
         [COMMAND_SHOW_ALL]    = function(data, sender) OnShowAllReceived(data, sender) end,
+        [COMMAND_SIMS]        = function(data, sender) OnSimsReceived(data, sender) end,
     })
     Log.debug("prioSync initialized on prefix %s", PREFIX)
 end
