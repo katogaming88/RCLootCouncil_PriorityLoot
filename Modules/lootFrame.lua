@@ -1,6 +1,6 @@
 -- Modules\lootFrame.lua
 -- Adds to RCLootCouncil's loot frame: on each item card a short line about the
--- local player ("Priority: 3rd  1.76%") and an arrow that opens "Wishes in this slot"
+-- local player ("Priority: 3rd  1.76%") and a button that opens "Wishes in this slot"
 -- (#65). The frame itself, and the responses it sends, are left alone. The
 -- data rules, including what a raider is never told, are in Data/db.lua.
 
@@ -205,14 +205,20 @@ local function GetExtras(entry)
     if extras[entry] then return extras[entry] end
     local S = RCPL_Style
     local arrow = CreateFrame("Button", nil, entry.frame)
-    arrow:SetSize(18, 16)
+    arrow:SetHeight(16) -- width follows its label
     arrow:SetFrameLevel(entry.frame:GetFrameLevel() + 2)
-    S.Solid(arrow, S.C.raised):SetAllPoints()
-    S.Outline(arrow, S.C.edge)
+    -- Solid blue with a count: a bare arrow was too easy to miss.
+    S.Solid(arrow, S.C.blue):SetAllPoints()
+    arrow.label = S.Text(arrow, "GameFontHighlightSmall")
+    arrow.label:SetPoint("LEFT", 6, 0)
+    arrow.label:SetTextColor(S.C.canvas[1], S.C.canvas[2], S.C.canvas[3])
+    arrow.label:SetShadowOffset(0, 0)
     arrow.art = arrow:CreateTexture(nil, "ARTWORK")
-    arrow.art:SetSize(12, 12)
-    arrow.art:SetPoint("CENTER")
+    arrow.art:SetSize(10, 10)
+    arrow.art:SetPoint("RIGHT", -4, 0)
     arrow.art:SetAtlas("common-icon-forwardarrow")
+    arrow.art:SetDesaturated(true)
+    arrow.art:SetVertexColor(unpack(S.C.canvas))
     arrow:SetScript("OnClick", function()
         closedByUser = openEntry == entry
         if closedByUser then HidePopup() else ShowPopup(entry) end
@@ -253,6 +259,8 @@ local function UpdateEntry(entry, item, playerName)
 
     if more then
         ex.wishes = wishes
+        ex.arrow.label:SetText(#wishes.rows == 1 and "1 wish" or (#wishes.rows .. " wishes"))
+        ex.arrow:SetWidth(ex.arrow.label:GetStringWidth() + 24)
         ex.arrow:ClearAllPoints()
         ex.arrow:SetPoint("LEFT", beside and ex.below or entry.itemLvl, "RIGHT", 6, 0)
         ex.arrow:Show()
@@ -268,7 +276,7 @@ local function UpdateEntry(entry, item, playerName)
     -- EntryManager:Update then gives every card the widest one's width.
     if entry.icon and entry.itemLvl and entry.width then
         local needed = 26 + entry.icon:GetWidth() + entry.itemLvl:GetStringWidth()
-            + ((more and not beside) and 28 or 0)
+            + ((more and not beside) and ex.arrow:GetWidth() + 10 or 0)
             + (entry.bonuses and entry.bonuses:GetStringWidth() or 0)
         entry.width = math.max(entry.width, needed)
     end
