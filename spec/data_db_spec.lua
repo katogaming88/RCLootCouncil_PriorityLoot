@@ -538,12 +538,12 @@ describe("RCPL_Data_RankColor", function()
         assert.equals(0.5, color.g)
     end)
 
-    it("returns grey for ranks below 3rd", function()
+    it("returns white for ranks below 3rd", function()
         for _, rank in ipairs({ 4, 5, 10 }) do
             local color = RCPL_Data_RankColor(rank)
-            assert.equals(0.6, color.r)
-            assert.equals(0.6, color.g)
-            assert.equals(0.6, color.b)
+            assert.equals(1, color.r)
+            assert.equals(1, color.g)
+            assert.equals(1, color.b)
         end
     end)
 end)
