@@ -24,6 +24,8 @@ local POPUP_WIDTH = 430
 -- RCLootCouncil reuses entry widgets, so our pieces are kept per entry.
 local extras = {}
 local popup, openEntry
+-- The popup starts open. Closing it with the arrow holds until the next loot frame.
+local closedByUser = false
 
 local function GetItemIDFromLink(link)
     return tonumber((link or ""):match("item:(%d+):"))
@@ -212,7 +214,8 @@ local function GetExtras(entry)
     arrow.art:SetPoint("CENTER")
     arrow.art:SetAtlas("common-icon-forwardarrow")
     arrow:SetScript("OnClick", function()
-        if openEntry == entry then HidePopup() else ShowPopup(entry) end
+        closedByUser = openEntry == entry
+        if closedByUser then HidePopup() else ShowPopup(entry) end
     end)
     arrow:Hide()
 
@@ -275,6 +278,14 @@ local function UpdateEntry(entry, item, playerName)
     end
 end
 
+-- Only one popup fits beside the stacked cards: the first card that has one.
+local function OpenFirst(entries)
+    if openEntry or closedByUser then return end
+    for _, entry in ipairs(entries) do
+        if extras[entry] and extras[entry].wishes then return ShowPopup(entry) end
+    end
+end
+
 function RCPLootFrame:OnInitialize()
     local ok, rcLootFrame = pcall(function()
         return addon:GetModule("RCLootFrame")
@@ -289,6 +300,13 @@ function RCPLootFrame:OnInitialize()
         local done, err = pcall(UpdateEntry, entry, item, playerName)
         if not done then RCPL_Log.error("loot frame: %s", tostring(err)) end
     end
+
+    -- Runs after the cards are laid out, including after one is answered.
+    self:SecureHook(rcLootFrame.EntryManager, "Update", function(em)
+        local done, err = pcall(OpenFirst, em.entries)
+        if not done then RCPL_Log.error("loot frame: %s", tostring(err)) end
+    end)
+    self:SecureHook(rcLootFrame, "OnDisable", function() closedByUser = false end)
 
     self:SecureHook(rcLootFrame.EntryManager, "GetEntry", function(em, item)
         local entry = em.entries[item]
