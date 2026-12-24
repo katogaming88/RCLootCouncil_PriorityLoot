@@ -135,6 +135,7 @@ jobs:
             -not -path "*/Libs/*" \
             -not -path "*/Modules/*" \
             -not -path "*/Data/*" \
+            -not -path "*/Media/*" \
             -not -name 'Core.lua' \
             | sort)
           if [ -n "$UNEXPECTED" ]; then
