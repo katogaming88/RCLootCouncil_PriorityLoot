@@ -1,6 +1,6 @@
 -- Modules\lootFrame.lua
 -- Adds to RCLootCouncil's loot frame: on each item card a short line about the
--- local player ("#2  P3  1.76%") and an arrow that opens "Wishes in this slot"
+-- local player ("#2  Priority: 3rd  1.76%") and an arrow that opens "Wishes in this slot"
 -- (#65). The frame itself, and the responses it sends, are left alone. The
 -- data rules, including what a raider is never told, are in Data/db.lua.
 
@@ -9,7 +9,7 @@ if not addon then return end -- loot feature: needs RCLootCouncil
 local RCPLAddon = addon:GetModule("RCLootCouncil_PriorityLoot")
 local RCPLootFrame = RCPLAddon:NewModule("RCPLootFrame", "AceHook-3.0", "AceTimer-3.0")
 
--- Color for "ON WISHLIST", past the places a raider is shown. Magenta means
+-- Color for "On wishlist", past the places a raider is shown. Magenta means
 -- nothing else on this row: not a rank color, not an item quality, and not the
 -- cyan RCLootCouncil gives the item type beside it.
 local WISHLIST_FALLBACK_COLOR = { r = 1.0, g = 0.4, b = 0.75 }
@@ -43,12 +43,14 @@ local function GainText(row)
     return row.gain and string.format("%.2f%%", row.gain) or ""
 end
 
+-- A shown place is 5 at most, so no 11th or 21st to special-case.
+local function Ordinal(n)
+    return n .. (({ "st", "nd", "rd" })[n] or "th")
+end
+
 local function PlaceText(row)
     if row.awarded then return "Awarded" end
-    if row.place then
-        local suffix = ({ "st", "nd", "rd" })[row.place] or "th"
-        return row.place .. suffix
-    end
+    if row.place then return Ordinal(row.place) end
     return row.listed and "Wishlist" or ""
 end
 
@@ -61,10 +63,10 @@ local function LineText(wishes)
     if row.awarded then
         parts[#parts + 1] = "Awarded"
     elseif row.place then
-        parts[#parts + 1] = "P" .. row.place
+        parts[#parts + 1] = "Priority: " .. Ordinal(row.place)
         color = RCPL_Data_RankColor(row.place)
     elseif row.listed then
-        parts[#parts + 1] = "ON WISHLIST"
+        parts[#parts + 1] = "On wishlist"
         color = WISHLIST_FALLBACK_COLOR
     end
     if row.gain then parts[#parts + 1] = GainText(row) end
