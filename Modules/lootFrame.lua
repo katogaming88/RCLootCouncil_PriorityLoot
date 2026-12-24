@@ -84,7 +84,7 @@ local function HidePopup()
 end
 
 local function SetArrow(arrow, open)
-    arrow.art:SetTexCoord(open and 1 or 0, open and 0 or 1, 0, 1)
+    arrow:SetText(arrow.count .. (open and "  <" or "  >"))
 end
 
 local function BuildPopup()
@@ -203,22 +203,11 @@ end
 
 local function GetExtras(entry)
     if extras[entry] then return extras[entry] end
-    local S = RCPL_Style
-    local arrow = CreateFrame("Button", nil, entry.frame)
-    arrow:SetHeight(16) -- width follows its label
+    -- RCLootCouncil's own button, so it matches the response buttons. Text,
+    -- not a bare arrow, which was too easy to miss.
+    local arrow = addon:CreateButton("", entry.frame)
+    arrow:SetHeight(18)
     arrow:SetFrameLevel(entry.frame:GetFrameLevel() + 2)
-    -- Solid blue with a count: a bare arrow was too easy to miss.
-    S.Solid(arrow, S.C.blue):SetAllPoints()
-    arrow.label = S.Text(arrow, "GameFontHighlightSmall")
-    arrow.label:SetPoint("LEFT", 6, 0)
-    arrow.label:SetTextColor(S.C.canvas[1], S.C.canvas[2], S.C.canvas[3])
-    arrow.label:SetShadowOffset(0, 0)
-    arrow.art = arrow:CreateTexture(nil, "ARTWORK")
-    arrow.art:SetSize(10, 10)
-    arrow.art:SetPoint("RIGHT", -4, 0)
-    arrow.art:SetAtlas("common-icon-forwardarrow")
-    arrow.art:SetDesaturated(true)
-    arrow.art:SetVertexColor(unpack(S.C.canvas))
     arrow:SetScript("OnClick", function()
         closedByUser = openEntry == entry
         if closedByUser then HidePopup() else ShowPopup(entry) end
@@ -259,8 +248,9 @@ local function UpdateEntry(entry, item, playerName)
 
     if more then
         ex.wishes = wishes
-        ex.arrow.label:SetText(#wishes.rows == 1 and "1 wish" or (#wishes.rows .. " wishes"))
-        ex.arrow:SetWidth(ex.arrow.label:GetStringWidth() + 24)
+        ex.arrow.count = #wishes.rows == 1 and "1 wish" or (#wishes.rows .. " wishes")
+        SetArrow(ex.arrow, false)
+        ex.arrow:SetWidth(ex.arrow:GetTextWidth() + 16)
         ex.arrow:ClearAllPoints()
         ex.arrow:SetPoint("LEFT", beside and ex.below or entry.itemLvl, "RIGHT", 6, 0)
         ex.arrow:Show()
