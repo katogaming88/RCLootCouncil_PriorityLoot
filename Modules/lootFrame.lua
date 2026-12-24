@@ -244,7 +244,7 @@ local function UpdateEntry(entry, item, playerName)
     local beside = WowauditActive()
 
     if more then
-        local count = "|cff8c99ab" .. (#wishes.rows == 1 and "1 wish" or (#wishes.rows .. " wishes")) .. "|r"
+        local count = "|cff8fc1ff" .. (#wishes.rows == 1 and "1 wish" or (#wishes.rows .. " wishes")) .. "|r"
         text = text and (text .. "   " .. count) or count
     end
 
