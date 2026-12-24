@@ -132,7 +132,7 @@ local UNKNOWN_TEAM_NAME = "Unknown team"
 local MAX_TEAMS = 3  -- Kat, 2026-12-22: a fourth drops the least recently used
 local TEAM_FIELDS = {
     "players", "priority", "awarded", "awardedTrack", "statusLabels",
-    "importedAt", "importedAtEpoch", "importSource", "showAll",
+    "importedAt", "importedAtEpoch", "importSource", "showAll", "sims",
 }
 local TEAM_TABLES = { players = true, priority = true, awarded = true, awardedTrack = true }
 
@@ -269,6 +269,15 @@ function RCPL_Data_SetTeamShowAll(key, on)
     return true
 end
 
+-- The leader's sim gains for a saved team (#65); nil or false clears them.
+function RCPL_Data_SetTeamSims(key, sims)
+    local entry = type(key) == "string" and type(RCPL_DB) == "table" and Teams()[key]
+    if not entry then return false end
+    entry.sims = type(sims) == "table" and sims or nil
+    if key == RCPL_DB.team then RCPL_DB.sims = entry.sims end
+    return true
+end
+
 -- Shows a saved team's data: the group leader's team. The /rcpl prio tabs
 -- never call this; they read a team's saved data without switching, so awards
 -- and the loot frame stay on the raid's team (CodeRabbit on #107).
@@ -387,6 +396,13 @@ function RCPL_Data_SaveImportedData(decoded, source)
         RCPL_DB.awardedTrack = {}
     end
     RCPL_DB.importSource = source
+
+    -- Sim gains (#65) come only in the Sync app's export, which is complete, so
+    -- it also clears them. A paste or a group sync carries none and keeps what
+    -- is here; a group sync gets its own message (Modules/prioSync.lua).
+    if source == "bridge" or type(decoded.sims) == "table" then
+        RCPL_DB.sims = type(decoded.sims) == "table" and decoded.sims or nil
+    end
 
     -- Optional -- exports from before #760 shipped this have no
     -- statusLabels key at all, so leave whatever's currently stored alone
@@ -823,6 +839,127 @@ function RCPL_Data_GetPlayerPriority(playerName, itemID, equipLoc, itemLink)
     -- No ranked list for this item means no rank. A raider's own BiS list is
     -- never shown as one: two raiders could both read as "1st".
     return "N/A", COLOR_GREY
+end
+
+-- Wishes in this slot (#65): the raider loot frame's line and popup.
+
+-- Past this place a raider is only told they are on the wishlist. A raider who
+-- sees "8th" tends not to click at all, which reads to the loot council as
+-- "does not want it". The voting frame always shows the real rank.
+local RAIDER_PLACE_LIMIT = 5
+
+local SLOT_LABEL = {
+    helm = "Head", neck = "Neck", shoulders = "Shoulders", cloak = "Back", chest = "Chest",
+    bracers = "Wrist", gloves = "Hands", belt = "Waist", legs = "Legs", boots = "Feet",
+    ring1 = "Ring", ring2 = "Ring", trinket1 = "Trinket", trinket2 = "Trinket",
+    mh2h = "Weapon", oh = "Off hand",
+}
+local RINGS, TRINKETS = { "ring1", "ring2" }, { "trinket1", "trinket2" }
+local PAIRED = { ring1 = RINGS, ring2 = RINGS, trinket1 = TRINKETS, trinket2 = TRINKETS }
+local EQUIP_SLOTS = {
+    INVTYPE_HEAD = { "helm" }, INVTYPE_NECK = { "neck" }, INVTYPE_SHOULDER = { "shoulders" },
+    INVTYPE_CLOAK = { "cloak" }, INVTYPE_CHEST = { "chest" }, INVTYPE_ROBE = { "chest" },
+    INVTYPE_WRIST = { "bracers" }, INVTYPE_HAND = { "gloves" }, INVTYPE_WAIST = { "belt" },
+    INVTYPE_LEGS = { "legs" }, INVTYPE_FEET = { "boots" }, INVTYPE_FINGER = RINGS,
+    INVTYPE_TRINKET = TRINKETS, INVTYPE_WEAPON = { "mh2h", "oh" }, INVTYPE_2HWEAPON = { "mh2h" },
+    INVTYPE_WEAPONMAINHAND = { "mh2h" }, INVTYPE_RANGED = { "mh2h" }, INVTYPE_RANGEDRIGHT = { "mh2h" },
+    INVTYPE_WEAPONOFFHAND = { "oh" }, INVTYPE_SHIELD = { "oh" }, INVTYPE_HOLDABLE = { "oh" },
+}
+
+-- A table keyed by "Name-Realm": the exact name first, then the bare name.
+local function ByName(t, playerName)
+    if t[playerName] ~= nil then return t[playerName] end
+    local base = BaseName(playerName)
+    for name, value in pairs(t) do
+        if BaseName(name) == base then return value end
+    end
+    return nil
+end
+
+-- The raider's sim gain for an item at a track, and whether it is out of date.
+function RCPL_Data_SimGain(playerName, itemID, track)
+    local sims = type(RCPL_DB) == "table" and type(RCPL_DB.sims) == "table" and RCPL_DB.sims[track]
+    if type(sims) ~= "table" or type(sims.gains) ~= "table" then return nil end
+    local names = sims.gains[tostring(itemID)]
+    local gain = type(names) == "table" and ByName(names, playerName)
+    if type(gain) ~= "number" then return nil end
+    local base = BaseName(playerName)
+    for _, name in ipairs(type(sims.outOfDate) == "table" and sims.outOfDate or {}) do
+        if BaseName(name) == base then return gain, true end
+    end
+    return gain, false
+end
+
+local function Before(a, b)
+    if a.gain ~= b.gain then
+        if a.gain and b.gain then return a.gain > b.gain end
+        return a.gain ~= nil
+    end
+    if a.rank ~= b.rank then
+        if a.rank and b.rank then return a.rank < b.rank end
+        return a.rank ~= nil
+    end
+    return a.order < b.order
+end
+
+-- Every item the raider wants in the dropped item's slot, best first: by sim
+-- gain, then by their place on it, then the order they were added. Returns
+-- { track, slot, rows, dropped }; dropped is the dropped item's row, or nil
+-- when they neither want it nor are ranked on it. A row is { id, n, gain,
+-- stale, awarded, listed, place }. place is set only up to the limit: a later
+-- one never leaves this function.
+function RCPL_Data_SlotWishes(playerName, itemID, equipLoc, itemLink)
+    if type(RCPL_DB) ~= "table" or type(RCPL_DB.players) ~= "table" or type(playerName) ~= "string" then
+        return nil
+    end
+    local slots = ByName(RCPL_DB.players, playerName) or {}
+
+    local function Ids(key)
+        local slot = slots[key]
+        return type(slot) == "table" and type(slot.bis) == "table" and slot.bis or {}
+    end
+
+    -- The slot the raider filed the item under, which is the only way to place
+    -- a tier token (it has no equip slot), else the item's own.
+    local keys
+    for key in pairs(SLOT_LABEL) do
+        for _, id in ipairs(Ids(key)) do
+            if id == itemID then keys = PAIRED[key] or { key } end
+        end
+    end
+    keys = keys or EQUIP_SLOTS[equipLoc] or {}
+
+    local track = CurrentTrack(itemLink)
+    local rows, seen, dropped = {}, {}, nil
+    local function Add(id, wished)
+        if seen[id] then return end
+        local text, _, _, rank = RCPL_Data_GetPlayerPriority(playerName, id, equipLoc, itemLink)
+        local awarded = text == "Awarded"
+        if not (wished or rank or awarded) then return end
+        seen[id] = true
+        local gain, stale
+        if track then gain, stale = RCPL_Data_SimGain(playerName, id, track) end
+        local row = { id = id, rank = rank, gain = gain, stale = stale, awarded = awarded, order = #rows + 1 }
+        rows[#rows + 1] = row
+        if id == itemID then dropped = row end
+    end
+    local wishedDrop = false
+    for _, key in ipairs(keys) do
+        for _, id in ipairs(Ids(key)) do
+            Add(id, true)
+            wishedDrop = wishedDrop or id == itemID
+        end
+    end
+    if not wishedDrop then Add(itemID, false) end
+
+    table.sort(rows, Before)
+    for n, row in ipairs(rows) do
+        row.n = n
+        row.listed = row.rank ~= nil
+        row.place = row.rank and row.rank <= RAIDER_PLACE_LIMIT and row.rank or nil
+        row.rank, row.order = nil, nil
+    end
+    return { track = track, slot = SLOT_LABEL[keys[1]], rows = rows, dropped = dropped }
 end
 
 -- RCLootCouncil versions (major.minor) our voting window has been checked
