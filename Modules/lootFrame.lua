@@ -1,6 +1,6 @@
 -- Modules\lootFrame.lua
 -- Adds to RCLootCouncil's loot frame: on each item card a short line about the
--- local player ("Priority: 3rd  1.76%  2 wishes") and, beside the card, "Wishes
+-- local player ("Priority: 3rd  1.76%") and, beside the card, "Wishes
 -- in this slot" (#65). The frame itself, and the responses it sends, are left alone. The
 -- data rules, including what a raider is never told, are in Data/db.lua.
 
@@ -242,11 +242,6 @@ local function UpdateEntry(entry, item, playerName)
     local text = LineText(wishes)
     local more = wishes and (#wishes.rows > 1 or (#wishes.rows == 1 and not wishes.dropped))
     local beside = WowauditActive()
-
-    if more then
-        local count = "|cff8fc1ff" .. (#wishes.rows == 1 and "1 wish" or (#wishes.rows .. " wishes")) .. "|r"
-        text = text and (text .. "   " .. count) or count
-    end
 
     if beside then
         ex.below:SetText(text or "")
