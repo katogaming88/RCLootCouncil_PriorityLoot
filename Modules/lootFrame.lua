@@ -199,8 +199,9 @@ function ShowPopup(entry)
     if not wishes then return HidePopup() end
     popup = popup or BuildPopup()
     HidePopup()
-    local track = RCPL_Data_TrackLabel(wishes.track)
-    popup.sub:SetText(table.concat({ wishes.slot, track }, wishes.slot and track and ", " or ""))
+    -- Said outright, so an empty Priority column explains itself.
+    local track = RCPL_Data_TrackLabel(wishes.track) or "difficulty unknown"
+    popup.sub:SetText(table.concat({ wishes.slot, track }, wishes.slot and ", " or ""))
     for i, row in ipairs(wishes.rows) do
         local line = PopupLine(i)
         line.on:SetShown(row == wishes.dropped)
