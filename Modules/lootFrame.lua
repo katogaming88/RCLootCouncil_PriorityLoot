@@ -80,6 +80,8 @@ local function LineText(wishes)
     return "|cff" .. Hex(color) .. table.concat(parts, "  ") .. "|r"
 end
 
+local ShowPopup
+
 local function HidePopup()
     if popup then popup:Hide() end
 end
@@ -164,6 +166,17 @@ local function PopupLine(i)
     return line
 end
 
+-- The popup follows the card under the mouse. Asked of each card's position
+-- rather than OnEnter: RCLootCouncil's countdown bar covers the card and takes
+-- the mouse first. Runs only while the popup is open.
+local function FollowMouse()
+    for entry, ex in pairs(extras) do
+        if entry ~= openEntry and ex.wishes and entry.frame:IsVisible() and entry.frame:IsMouseOver() then
+            return ShowPopup(entry)
+        end
+    end
+end
+
 -- Name, quality color, icon and the Tier marker: a token (nothing to equip) or
 -- a piece of a set, which the catalyst makes. Filled in once the item loads.
 local function FillItem(line, itemID)
@@ -181,7 +194,7 @@ local function FillItem(line, itemID)
     end)
 end
 
-local function ShowPopup(entry)
+function ShowPopup(entry)
     local wishes = extras[entry] and extras[entry].wishes
     if not wishes then return HidePopup() end
     popup = popup or BuildPopup()
@@ -202,6 +215,7 @@ local function ShowPopup(entry)
     end
     for i = #wishes.rows + 1, #popup.lines do popup.lines[i]:Hide() end
     popup:SetHeight(52 + #wishes.rows * ROW_HEIGHT)
+    popup:SetScript("OnUpdate", FollowMouse)
     popup:SetParent(entry.frame:GetParent())
     popup:SetFrameStrata("DIALOG")
     popup:ClearAllPoints()
@@ -214,14 +228,6 @@ local function GetExtras(entry)
     if extras[entry] then return extras[entry] end
     local below = entry.frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     below:SetPoint("TOP", entry.frame, "BOTTOM", 0, 12)
-
-    -- Hovering a card moves the popup to it. Motion only, so clicks and
-    -- dragging the loot frame still pass through.
-    entry.frame:SetMouseMotionEnabled(true)
-    entry.frame:SetMouseClickEnabled(false)
-    entry.frame:HookScript("OnEnter", function()
-        if openEntry ~= entry and not closedByUser and extras[entry].wishes then ShowPopup(entry) end
-    end)
 
     entry.frame:HookScript("OnHide", function()
         if openEntry == entry then HidePopup() end
