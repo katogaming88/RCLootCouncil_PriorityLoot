@@ -133,6 +133,12 @@ local function CurrentPayload(key)
     if playerCount == 0 and priorityCount == 0 then return nil, 0, 0 end
     local payload = { players = players, priority = priority }
     if key and key ~= RCPL_Data_TeamKey(nil) then payload.team = { id = key, name = src.name } end
+    -- A Wishlist team's marks mean nothing without the flag, and the column
+    -- shows the team's own names for them (#79). Left out for every other team,
+    -- so theirs still matches an older client's copy.
+    if RCPL_Data_IsWishlist(src) then
+        payload.system, payload.statusLabels = src.system, src.statusLabels
+    end
     return payload, playerCount, priorityCount
 end
 

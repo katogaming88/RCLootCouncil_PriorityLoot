@@ -29,7 +29,7 @@ function RCPLVotingFrame:InjectColumn()
     local spec = {
         colName      = "RCPL_priority",
         name         = "Priority",
-        width        = 60,
+        width        = 95,  -- fits "Not on wishlist"
         align        = "CENTER",
         DoCellUpdate = RCPLVotingFrame.SetCellPriority,
     }
@@ -106,18 +106,9 @@ function RCPLVotingFrame.SetCellPriority(rowFrame, frame, data, cols, row, realr
         return
     end
 
-    local text, color = RCPL_Data_GetPlayerPriority(playerName, itemID, equipLoc, entry.link)
+    local text, color, _, _, order = RCPL_Data_GetPlayerPriority(playerName, itemID, equipLoc, entry.link)
 
-    local sortValue = 0
-    local rankNum = tonumber(text:match("^(%d+)"))
-    if rankNum then
-        sortValue = 1000 - rankNum
-    elseif text ~= "N/A" then
-        local pct = tonumber(text:match("([%d%.]+)%%"))
-        sortValue = pct or 0
-    end
-
-    data[realrow].cols[column].value = sortValue
+    data[realrow].cols[column].value = order and 1000 - order or 0
     frame.text:SetTextColor(color.r, color.g, color.b)
     frame.text:SetText(text)
 end

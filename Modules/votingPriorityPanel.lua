@@ -60,6 +60,7 @@ local function Build()
     titleText:SetPoint("LEFT", header, "LEFT", 12, 0)
     titleText:SetText("Full Priority Order")
     titleText:SetTextColor(unpack(C.text))
+    panel.titleText = titleText
 
     local itemText = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     itemText:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 12, -8)
@@ -95,6 +96,10 @@ local function Refresh()
 
     for _, fs in ipairs(linePool) do fs:Hide() end
 
+    local wishlist = RCPL_Data_IsWishlist()
+    panel.titleText:SetText(wishlist and "Who wants this" or "Full Priority Order")
+    local nothing = wishlist and "Nobody marked this item." or "No saved priority order for this item."
+
     local lootTable = addon:GetLootTable()
     local entry = lootTable and lootTable[currentSession]
     if not entry or not entry.itemID then
@@ -115,7 +120,7 @@ local function Refresh()
     end
 
     if type(itemPriority) ~= "table" then
-        add("|cFF999999No saved priority order for this item.|r")
+        add("|cFF999999" .. nothing .. "|r")
     else
         -- Lead with whichever track this specific drop actually is, when
         -- it's resolvable -- an officer looking at a Mythic drop cares about
@@ -141,7 +146,8 @@ local function Refresh()
             local list = itemPriority[trackKey]
             if type(list) ~= "table" then list = {} end
             local sideLabel, sideNames = RCPL_Data_Sidegrade(itemPriority, trackKey)
-            if #list > 0 or sideNames then
+            local marks = wishlist and RCPL_Data_Marks(itemPriority, trackKey) or {}
+            if #list > 0 or sideNames or #marks > 0 then
                 any = true
                 local label = RCPL_Data_TrackLabel(trackKey) or trackKey
                 if trackKey == dropTrack then
@@ -168,6 +174,17 @@ local function Refresh()
                         add("  |cFF" .. hex .. rank .. ". " .. ShortName(playerName) .. "|r" .. statusSuffix)
                     end
                 end
+                -- A Wishlist team (#79): a heading per mark, then who made it.
+                local lastLabel
+                for _, mark in ipairs(marks) do
+                    if mark.label ~= lastLabel then
+                        lastLabel = mark.label
+                        add("  |cFF999999" .. mark.label .. ":|r")
+                    end
+                    local away = next(present) and not present[ShortName(mark.name)]
+                    add("    |cFF" .. ((away or mark.has) and "666666" or "e6ebf2") .. ShortName(mark.name)
+                        .. (mark.has and " - has it" or "") .. (away and " - not in group" or "") .. "|r")
+                end
                 -- Unranked Sidegrade raiders (WGA-Raid-Hub#1553), so the
                 -- council can still favor them over a Pass.
                 -- The label on its own line, then one raider per line like
@@ -186,7 +203,7 @@ local function Refresh()
             end
         end
         if not any then
-            add("|cFF999999No saved priority order for this item.|r")
+            add("|cFF999999" .. nothing .. "|r")
         end
     end
 

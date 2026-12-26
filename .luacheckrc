@@ -115,6 +115,8 @@ globals = {
     "RCPL_Data_StaleAlertSeconds",
     "RCPL_Data_WishlistStatusLabel",
     "RCPL_Data_Sidegrade",
+    "RCPL_Data_IsWishlist",
+    "RCPL_Data_Marks",
     "RCPL_Data_VotingWindowMode",
     "RCPL_SetVotingWindowMode",
     "RCPL_VotingPanel_AttachTo",
