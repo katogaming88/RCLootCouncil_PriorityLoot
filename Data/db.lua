@@ -118,10 +118,61 @@ function RCPL_Data_Sidegrade(itemPriority, track)
     return StatusLabel("ok"), names
 end
 
+-- A team on WGA Raid Hub's Wishlist loot system (#79) ranks nobody: its export
+-- says system = "wishlist", each item's ranked arrays are empty, and
+-- "<track>_status" holds every raider's mark ("bis" or "ok"). Someone who
+-- already has the item keeps their mark and is also in "<track>_received".
+-- entry is a saved team; without it, the team shown.
+function RCPL_Data_IsWishlist(entry)
+    entry = entry or RCPL_DB
+    return type(entry) == "table" and entry.system == "wishlist"
+end
+
+local MARK_ORDER = { bis = 1, ok = 2 }
+
+-- Everyone who marked an item at a track, BiS first, then by name:
+-- { name, label, order, has }. has = they already have it. label is the shown
+-- team's name for the mark, or that of the saved team given.
+function RCPL_Data_Marks(itemPriority, track, entry)
+    local marks = {}
+    local statuses = type(itemPriority) == "table" and itemPriority[track .. "_status"]
+    if type(statuses) ~= "table" then return marks end
+    local has = {}
+    local received = itemPriority[track .. "_received"]
+    for _, name in ipairs(type(received) == "table" and received or {}) do has[name] = true end
+    local labels = type(entry) == "table" and type(entry.statusLabels) == "table" and entry.statusLabels or {}
+    for name, status in pairs(statuses) do
+        if MARK_ORDER[status] then
+            marks[#marks + 1] = { name = name, label = labels[status] or StatusLabel(status),
+                order = MARK_ORDER[status], has = has[name] == true }
+        end
+    end
+    table.sort(marks, function(a, b)
+        if a.order ~= b.order then return a.order < b.order end
+        return a.name < b.name
+    end)
+    return marks
+end
+
+-- Whether these item lists came from a Wishlist team's export: only that one
+-- says who already has each item. Read off the lists, so the leader's sync and
+-- data saved by an older version need no flag of their own.
+local function HasMarks(priority)
+    for _, item in pairs(type(priority) == "table" and priority or {}) do
+        if type(item) == "table" and (item.H_received or item.M_received) then return true end
+    end
+    return false
+end
+
+-- A name with the game's spelling differences removed: see SyncIsForMe.
+local function NameKey(name)
+    return (name:gsub("[%s'%-]", ""):lower())
+end
+
 -- Each team's priority data is kept apart (#99). WGA Raid Hub's export names
 -- its team ({ id, name }), and RCPL_DB.teams[<id>] holds that team's data:
 --   { name, lastUsed, players, priority, awarded, awardedTrack, statusLabels,
---     importedAt, importedAtEpoch, importSource }
+--     importedAt, importedAtEpoch, importSource, system }
 -- RCPL_DB.team is the key of the team shown, and the same fields at the top of
 -- RCPL_DB are a working copy of that team's, so every reader (loot frame,
 -- voting panel, /rcpl prio, sync) keeps reading RCPL_DB.players and the rest.
@@ -132,7 +183,7 @@ local UNKNOWN_TEAM_NAME = "Unknown team"
 local MAX_TEAMS = 3  -- Kat, 2026-12-22: a fourth drops the least recently used
 local TEAM_FIELDS = {
     "players", "priority", "awarded", "awardedTrack", "statusLabels",
-    "importedAt", "importedAtEpoch", "importSource", "showAll", "sims",
+    "importedAt", "importedAtEpoch", "importSource", "showAll", "sims", "system",
 }
 local TEAM_TABLES = { players = true, priority = true, awarded = true, awardedTrack = true }
 
@@ -215,6 +266,10 @@ end
 -- At load: shows the team last shown again, or the most recently used.
 function RCPL_Data_InitTeams()
     local teams = Teams()
+    -- Saved by a version from before #79, which did not keep the system.
+    for _, entry in pairs(teams) do
+        if entry.system == nil and HasMarks(entry.priority) then entry.system = "wishlist" end
+    end
     local key = RCPL_DB.team
     if not (key and teams[key]) then
         key = nil
@@ -278,6 +333,15 @@ function RCPL_Data_SetTeamSims(key, sims)
     return true
 end
 
+-- The leader's names for a saved team's marks (#79). Older leaders send none.
+function RCPL_Data_SetTeamLabels(key, labels)
+    local entry = type(key) == "string" and type(RCPL_DB) == "table" and Teams()[key]
+    if not entry or type(labels) ~= "table" then return false end
+    entry.statusLabels = labels
+    if key == RCPL_DB.team then RCPL_DB.statusLabels = labels end
+    return true
+end
+
 -- Shows a saved team's data: the group leader's team. The /rcpl prio tabs
 -- never call this; they read a team's saved data without switching, so awards
 -- and the loot frame stay on the raid's team (CodeRabbit on #107).
@@ -308,10 +372,6 @@ end
 -- ("Area 52" and "Area52", "Azjol-Nerub" and "AzjolNerub"), so spaces,
 -- apostrophes, hyphens and case are ignored. A character name has no hyphen,
 -- so this never joins two different characters.
-local function NameKey(name)
-    return (name:gsub("[%s'%-]", ""):lower())
-end
-
 function RCPL_Data_SyncIsForMe(payload, myName, onCouncil)
     if onCouncil then return true end
     if type(payload) ~= "table" or type(payload.players) ~= "table" or type(myName) ~= "string" then
@@ -397,6 +457,15 @@ function RCPL_Data_SaveImportedData(decoded, source)
     end
     RCPL_DB.importSource = source
 
+    -- Marks and ranks never mix (#79): a team that changed loot system starts
+    -- its lists over, since the merge below would keep the old ones for every
+    -- item the new export leaves out.
+    local system = (decoded.system == "wishlist" or HasMarks(decoded.priority)) and "wishlist" or nil
+    if RCPL_DB.system ~= system then
+        RCPL_DB.priority = {}
+        RCPL_DB.system = system
+    end
+
     -- Sim gains (#65) come only in the Sync app's export, which is complete, so
     -- it also clears them. A paste or a group sync carries none and keeps what
     -- is here; a group sync gets its own message (Modules/prioSync.lua).
@@ -433,6 +502,23 @@ function RCPL_Data_SaveImportedData(decoded, source)
     -- plain assignment there.
     local priorityCount = 0
     if type(decoded.priority) == "table" then
+        -- A Wishlist export lists only items someone marked, so an item nobody
+        -- wants any more is just missing: drop the old marks of the track(s)
+        -- this import carries first.
+        if RCPL_Data_IsWishlist() then
+            for _, track in ipairs({ "H", "M" }) do
+                local carried = false
+                for _, trackData in pairs(decoded.priority) do
+                    if type(trackData) == "table" and trackData[track] ~= nil then carried = true break end
+                end
+                if carried then
+                    for id, item in pairs(RCPL_DB.priority) do
+                        item[track], item[track .. "_status"], item[track .. "_received"] = nil, nil, nil
+                        if next(item) == nil then RCPL_DB.priority[id] = nil end
+                    end
+                end
+            end
+        end
         for itemIDStr, trackData in pairs(decoded.priority) do
             if type(trackData) == "table" then
                 local existing = RCPL_DB.priority[itemIDStr]
@@ -752,6 +838,36 @@ function RCPL_Data_CurrentTrack(itemLink)
     return CurrentTrack(itemLink)
 end
 
+-- A candidate's mark on a Wishlist team (#79), returned like a rank is by
+-- RCPL_Data_GetPlayerPriority below.
+local function PlayerMark(playerName, itemID, itemLink)
+    local track = CurrentTrack(itemLink)
+    if not track then return "N/A (unknown raid difficulty)", COLOR_GREY end
+    -- Normal is never exported, and no marks at all for a track means it was
+    -- not imported: not known, rather than not wanted.
+    local imported = false
+    for _, item in pairs(type(RCPL_DB.priority) == "table" and RCPL_DB.priority or {}) do
+        if type(item) == "table" and item[track .. "_status"] then imported = true break end
+    end
+    if not imported then return "N/A", COLOR_GREY end
+    -- A name with a realm matches only that realm, however it is spelled: a
+    -- same-named raider's mark must not become theirs. A bare name is someone
+    -- on the viewer's own realm.
+    local bare = not playerName:find("-", 1, true)
+    local mine = NameKey(playerName)
+    local mark
+    for _, m in ipairs(RCPL_Data_Marks(RCPL_DB.priority[tostring(itemID)], track)) do
+        if NameKey(bare and BaseName(m.name) or m.name) == mine then mark = m break end
+    end
+    if not mark then return "Not on wishlist", COLOR_GREY, track, nil, 3 end
+    if mark.has then return "Awarded", COLOR_GREY end
+    return mark.label, RankColor(mark.order), track, nil, mark.order
+end
+
+-- What the Priority column says for a candidate: text, color, track, rank,
+-- order. rank is their place in line, nil when they have none. order sorts the
+-- column, lowest first: the rank, or on a Wishlist team BiS, Sidegrade, Not on
+-- wishlist. nil (Awarded, N/A) goes last.
 function RCPL_Data_GetPlayerPriority(playerName, itemID, equipLoc, itemLink)
     if type(RCPL_DB) ~= "table"
     or type(RCPL_DB.players) ~= "table"
@@ -795,6 +911,8 @@ function RCPL_Data_GetPlayerPriority(playerName, itemID, equipLoc, itemLink)
         end
     end
 
+    if RCPL_Data_IsWishlist() then return PlayerMark(playerName, itemID, itemLink) end
+
     -- The item's ranked list is the only source of a rank.
     if type(RCPL_DB.priority) == "table" then
         local itemPriority = RCPL_DB.priority[tostring(itemID)]
@@ -817,7 +935,7 @@ function RCPL_Data_GetPlayerPriority(playerName, itemID, equipLoc, itemLink)
                 -- different-realm namesake ranked 3rd matched first.
                 for rank, name in ipairs(priorityList) do
                     if name == playerName or name == baseName then
-                        return OrdinalLabel(rank), RankColor(rank), track, rank
+                        return OrdinalLabel(rank), RankColor(rank), track, rank, rank
                     end
                 end
                 -- No exact match anywhere in the list -- fall back to a
@@ -828,7 +946,7 @@ function RCPL_Data_GetPlayerPriority(playerName, itemID, equipLoc, itemLink)
                 -- has no exact "Name-Realm" entry to have matched above.
                 for rank, name in ipairs(priorityList) do
                     if BaseName(name) == baseName then
-                        return OrdinalLabel(rank), RankColor(rank), track, rank
+                        return OrdinalLabel(rank), RankColor(rank), track, rank, rank
                     end
                 end
             end

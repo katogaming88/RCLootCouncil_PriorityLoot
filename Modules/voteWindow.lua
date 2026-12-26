@@ -33,8 +33,8 @@ local TAB_SZ  = 30
 -- x offset, width, header text, justify
 local COLS = {
     { key = "name",     x = 10,  w = 130, title = "Name" },
-    { key = "response", x = 145, w = 170, title = "Response" },
-    { key = "prio",     x = 320, w = 90,  title = "Priority" },
+    { key = "response", x = 145, w = 155, title = "Response" },
+    { key = "prio",     x = 305, w = 105, title = "Priority" },
     { key = "sim",      x = 415, w = 70,  title = "Sim",   just = "CENTER" },
     { key = "ilvl",     x = 490, w = 45,  title = "ilvl",  just = "CENTER" },
     { key = "diff",     x = 535, w = 40,  title = "Diff",  just = "CENTER" },
@@ -409,10 +409,6 @@ end
 ------------------------------------------------------------------------
 -- Drawing
 ------------------------------------------------------------------------
-local function PriorityRank(text)
-    return tonumber(text:match("^(%d+)")) or 999
-end
-
 local function DrawTabs(lootTable, session)
     for _, t in ipairs(tabs) do t:Hide() end
     for i, entry in ipairs(lootTable) do
@@ -462,13 +458,13 @@ local function SortedCandidates(entry, itemID)
         -- Respect the filters set in RCLootCouncil's frame (passes, ranks, ...).
         local ok, show = pcall(RCVotingFrame.filterFunc, nil, { name = name })
         if not ok or show then
-            local prioText, prioColor = RCPL_Data_GetPlayerPriority(name, itemID, entry.equipLoc, entry.link)
+            local prioText, prioColor, _, _, prioOrder = RCPL_Data_GetPlayerPriority(name, itemID, entry.equipLoc, entry.link)
             local response = addon:GetResponse(entry.typeCode or entry.equipLoc, cand.response) or {}
             local simText, gain = RCPL_Data_SimText(name, itemID, entry.link)
             list[#list + 1] = {
                 simText = simText, gain = gain or -math.huge,
                 name = name, cand = cand, response = response,
-                prioText = prioText, prioColor = prioColor, prioRank = PriorityRank(prioText),
+                prioText = prioText, prioColor = prioColor, prioRank = prioOrder or 999,
             }
         end
     end

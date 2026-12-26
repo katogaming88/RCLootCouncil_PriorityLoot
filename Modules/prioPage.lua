@@ -294,6 +294,7 @@ RCPL_HubPages.prio = function(page)
         local rc = RCPLAddon.rc
         local council = rc ~= nil and (rc.isCouncil or rc.isMasterLooter)
         local full = council or (type(src) == "table" and src.showAll == true)
+        local wishlist = RCPL_Data_IsWishlist(src)   -- marks in place of places (#79)
 
         -- Tabs
         local x = PAD
@@ -388,9 +389,14 @@ RCPL_HubPages.prio = function(page)
             local keep = Matches(filter, name) or Matches(filter, idStr)
             for _, track in ipairs(TRACKS) do
                 local l = type(tracks) == "table" and tracks[track]
+                local marks = wishlist and RCPL_Data_Marks(tracks, track, src)
+                if marks then
+                    l = {}
+                    for i, mark in ipairs(marks) do l[i] = mark.name end
+                end
                 if type(l) == "table" then
                     for rank, who in ipairs(l) do
-                        if me and who == me then it.mine[track] = rank end
+                        if me and who == me then it.mine[track] = marks and marks[rank].label or rank end
                         if full and not keep and Matches(filter, ShortName(who)) then keep = true end
                     end
                 end
@@ -407,7 +413,8 @@ RCPL_HubPages.prio = function(page)
         end)
 
         local n = #items
-        count:SetText(string.format("%d of %d items%s", n, total, full and "" or "  |  your own place only"))
+        local ownOnly = wishlist and "  |  your own picks only" or "  |  your own place only"
+        count:SetText(string.format("%d of %d items%s", n, total, full and "" or ownOnly))
 
         local sel
         for _, it in ipairs(items) do if it.id == selected then sel = it end end
@@ -436,7 +443,10 @@ RCPL_HubPages.prio = function(page)
             r.name:SetText(it.name or ("Item " .. it.id))
             r.name:SetTextColor(qr, qg, qb)
             r.slot:SetText(Slot(it))
-            if full then
+            if wishlist then
+                local mine = it.mine.H or it.mine.M
+                r.right:SetText(not full and mine and ("|cFF" .. BLUE .. mine .. "|r") or "")
+            elseif full then
                 local firstH = type(it.tracks.H) == "table" and it.tracks.H[1]
                 local first = firstH or (type(it.tracks.M) == "table" and it.tracks.M[1])
                 r.right:SetText(first and ColoredName(first) or "")
@@ -465,7 +475,23 @@ RCPL_HubPages.prio = function(page)
             local col = cols[track]
             local l = type(sel.tracks[track]) == "table" and sel.tracks[track] or {}
             local shown
-            if #l == 0 then
+            if wishlist then
+                local marks = RCPL_Data_Marks(sel.tracks, track, src)
+                shown = 0
+                for _, mark in ipairs(marks) do
+                    if full or mark.name == me then
+                        shown = shown + 1
+                        SetLine(col, shown, (full and ColoredName(mark.name) .. "  " or "")
+                            .. "|cFF" .. (mark.order == 1 and BLUE or "8c99ab") .. mark.label .. "|r"
+                            .. (mark.has and "  |cFF8c99abhas it|r" or ""), C.text, "")
+                    end
+                end
+                if shown == 0 then
+                    shown = 1
+                    SetLine(col, 1, "", C.muted, "|cFF8c99ab"
+                        .. (full and "Nobody marked it" or "Not on your wishlist") .. "|r")
+                end
+            elseif #l == 0 then
                 shown = 1
                 SetLine(col, 1, "", C.muted, "|cFF8c99abNobody in line|r")
             elseif full then
