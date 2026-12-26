@@ -133,12 +133,6 @@ local function CurrentPayload(key)
     if playerCount == 0 and priorityCount == 0 then return nil, 0, 0 end
     local payload = { players = players, priority = priority }
     if key and key ~= RCPL_Data_TeamKey(nil) then payload.team = { id = key, name = src.name } end
-    -- A Wishlist team's marks mean nothing without the flag, and the column
-    -- shows the team's own names for them (#79). Left out for every other team,
-    -- so theirs still matches an older client's copy.
-    if RCPL_Data_IsWishlist(src) then
-        payload.system, payload.statusLabels = src.system, src.statusLabels
-    end
     return payload, playerCount, priorityCount
 end
 
@@ -226,7 +220,10 @@ function RCPLSync:Broadcast(reason, silent)
     end
     self:Send("group", COMMAND_DATA, payload)
     self:Send("group", COMMAND_SHOW_ALL, payload.team and payload.team.id or RCPL_DB.team, RCPL_Data_ShowAll())
-    self:Send("group", COMMAND_SIMS, payload.team and payload.team.id or RCPL_DB.team, RCPL_DB.sims or false)
+    -- The mark names ride here (#79), not in the payload: an older client would
+    -- see a payload that never matches its copy and re-save it on every resend.
+    self:Send("group", COMMAND_SIMS, payload.team and payload.team.id or RCPL_DB.team, RCPL_DB.sims or false,
+        RCPL_DB.statusLabels)
     self.lastSentAt = time()   -- shown on the Priority data page
     Log.debug("Broadcast sent (%s): %d player(s), %d priority item(s)", tostring(reason), playerCount, priorityCount)
     return true
@@ -284,7 +281,8 @@ function RCPLSync:ForcePush(name)
         return
     end
     self:Send(target, COMMAND_DATA, payload)
-    self:Send(target, COMMAND_SIMS, payload.team and payload.team.id or RCPL_DB.team, RCPL_DB.sims or false)
+    self:Send(target, COMMAND_SIMS, payload.team and payload.team.id or RCPL_DB.team, RCPL_DB.sims or false,
+        RCPL_DB.statusLabels)
     print(string.format(
         "|cFF00FF00[RCLootCouncil_PriorityLoot]|r Pushed priority data to %s (%d player(s), %d priority item(s)).",
         name, playerCount, priorityCount
@@ -546,7 +544,7 @@ local function OnShowAllReceived(data, sender)
     Log.debug("Raiders see the whole order for team %s: %s (from %s)", key, tostring(on), sender)
 end
 
--- Sim gains, from the leader only. Our own import of that team protects them,
+-- Sim gains and mark names, from the leader only. Our own import of that team protects them,
 -- as it does the data.
 local function OnSimsReceived(data, sender)
     if sender == addon.Utils:UnitName("player") or sender ~= GetGroupLeaderName() then return end
@@ -554,6 +552,7 @@ local function OnSimsReceived(data, sender)
     local team = type(key) == "string" and RCPL_Data_Team(key)
     if not team or team.importSource == "local" then return end
     RCPL_Data_SetTeamSims(key, data[2])
+    RCPL_Data_SetTeamLabels(key, data[3])
     Log.debug("Sim gains for team %s from %s", key, sender)
 end
 

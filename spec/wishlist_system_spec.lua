@@ -47,6 +47,49 @@ describe("Wishlist loot system", function()
         assert.same({ "Not on wishlist", nil, 3 }, { Column("Alice-Realm", 999) })
     end)
 
+    it("does not give a candidate the mark of a same-named raider on another realm", function()
+        RCPL_Data_SaveImportedData(Wishlist(MARKED))
+        assert.equals("Not on wishlist", (Column("Alice-Other")))
+        assert.equals("Not on wishlist", (Column("Carol-Other")))
+    end)
+
+    it("matches a realm the game spells without its space", function()
+        RCPL_Data_SaveImportedData(Wishlist({ ["100"] = {
+            H = {}, H_status = { ["Zap-Area 52"] = "bis" }, H_received = {},
+        } }))
+        assert.equals("BiS", (Column("Zap-Area52")))
+    end)
+
+    it("knows a Wishlist team from the lists alone: the leader's sync, or an older version's data", function()
+        RCPL_Data_SaveImportedData({ players = PLAYERS, priority = MARKED }, "sync")
+        assert.equals("BiS", (Column("Alice-Realm")))
+        RCPL_Data_BeforeLogout()
+        for _, entry in pairs(RCPL_DB.teams) do entry.system = nil end
+        RCPL_Data_InitTeams()
+        assert.is_true(RCPL_Data_IsWishlist())
+        RCPL_Data_SaveImportedData({ players = PLAYERS, priority = { ["200"] = { H = { "Alice-Realm" } } } }, "sync")
+        assert.is_false(RCPL_Data_IsWishlist())
+    end)
+
+    it("takes the leader's names for the marks, and ignores a leader who sends none", function()
+        RCPL_Data_SaveImportedData(Wishlist(MARKED))
+        assert.is_true(RCPL_Data_SetTeamLabels("1", { bis = "Best" }))
+        assert.is_false(RCPL_Data_SetTeamLabels("1", nil))
+        assert.equals("Best", (Column("Alice-Realm")))
+        assert.is_false(RCPL_Data_SetTeamLabels("9", { bis = "Best" }))
+    end)
+
+    it("says Not on wishlist, not N/A, for an item everyone unmarked while the other track is old", function()
+        RCPL_Data_SaveImportedData(Wishlist({ ["100"] = {
+            H = {}, H_status = { ["Alice-Realm"] = "bis" }, H_received = {},
+            M = {}, M_status = { ["Alice-Realm"] = "bis" }, M_received = {},
+        } }))
+        RCPL_Data_SaveImportedData(Wishlist({ ["300"] = {
+            H = {}, H_status = { ["Alice-Realm"] = "bis" }, H_received = {},
+        } }))
+        assert.equals("Not on wishlist", (Column("Alice-Realm")))
+    end)
+
     it("finds a candidate given without their realm", function()
         RCPL_Data_SaveImportedData(Wishlist(MARKED))
         assert.equals("Sidegrade", (Column("Bob")))

@@ -246,7 +246,7 @@ RCPL_HubPages.prio = function(page)
             l.rank:SetPoint("TOPLEFT", col.x, -18 - (n - 1) * LINE_H - 6)
             l.text = S.Text(detail, "GameFontHighlight")
             l.text:SetPoint("TOPLEFT", col.x + 28, -18 - (n - 1) * LINE_H - 6)
-            l.text:SetWidth(168)  -- fits a name, its mark and "has it" (#79)
+            l.text:SetWidth(150)
             col.lines[n] = l
         end
         return l
@@ -481,9 +481,9 @@ RCPL_HubPages.prio = function(page)
                 for _, mark in ipairs(marks) do
                     if full or mark.name == me then
                         shown = shown + 1
-                        SetLine(col, shown, "", C.muted, (full and ColoredName(mark.name) .. "  " or "")
+                        SetLine(col, shown, (full and ColoredName(mark.name) .. "  " or "")
                             .. "|cFF" .. (mark.order == 1 and BLUE or "8c99ab") .. mark.label .. "|r"
-                            .. (mark.has and "  |cFF8c99abhas it|r" or ""))
+                            .. (mark.has and "  |cFF8c99abhas it|r" or ""), C.text, "")
                     end
                 end
                 if shown == 0 then

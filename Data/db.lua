@@ -154,6 +154,21 @@ function RCPL_Data_Marks(itemPriority, track, entry)
     return marks
 end
 
+-- Whether these item lists came from a Wishlist team's export: only that one
+-- says who already has each item. Read off the lists, so the leader's sync and
+-- data saved by an older version need no flag of their own.
+local function HasMarks(priority)
+    for _, item in pairs(type(priority) == "table" and priority or {}) do
+        if type(item) == "table" and (item.H_received or item.M_received) then return true end
+    end
+    return false
+end
+
+-- A name with the game's spelling differences removed: see SyncIsForMe.
+local function NameKey(name)
+    return (name:gsub("[%s'%-]", ""):lower())
+end
+
 -- Each team's priority data is kept apart (#99). WGA Raid Hub's export names
 -- its team ({ id, name }), and RCPL_DB.teams[<id>] holds that team's data:
 --   { name, lastUsed, players, priority, awarded, awardedTrack, statusLabels,
@@ -251,6 +266,10 @@ end
 -- At load: shows the team last shown again, or the most recently used.
 function RCPL_Data_InitTeams()
     local teams = Teams()
+    -- Saved by a version from before #79, which did not keep the system.
+    for _, entry in pairs(teams) do
+        if entry.system == nil and HasMarks(entry.priority) then entry.system = "wishlist" end
+    end
     local key = RCPL_DB.team
     if not (key and teams[key]) then
         key = nil
@@ -314,6 +333,15 @@ function RCPL_Data_SetTeamSims(key, sims)
     return true
 end
 
+-- The leader's names for a saved team's marks (#79). Older leaders send none.
+function RCPL_Data_SetTeamLabels(key, labels)
+    local entry = type(key) == "string" and type(RCPL_DB) == "table" and Teams()[key]
+    if not entry or type(labels) ~= "table" then return false end
+    entry.statusLabels = labels
+    if key == RCPL_DB.team then RCPL_DB.statusLabels = labels end
+    return true
+end
+
 -- Shows a saved team's data: the group leader's team. The /rcpl prio tabs
 -- never call this; they read a team's saved data without switching, so awards
 -- and the loot frame stay on the raid's team (CodeRabbit on #107).
@@ -344,10 +372,6 @@ end
 -- ("Area 52" and "Area52", "Azjol-Nerub" and "AzjolNerub"), so spaces,
 -- apostrophes, hyphens and case are ignored. A character name has no hyphen,
 -- so this never joins two different characters.
-local function NameKey(name)
-    return (name:gsub("[%s'%-]", ""):lower())
-end
-
 function RCPL_Data_SyncIsForMe(payload, myName, onCouncil)
     if onCouncil then return true end
     if type(payload) ~= "table" or type(payload.players) ~= "table" or type(myName) ~= "string" then
@@ -436,7 +460,7 @@ function RCPL_Data_SaveImportedData(decoded, source)
     -- Marks and ranks never mix (#79): a team that changed loot system starts
     -- its lists over, since the merge below would keep the old ones for every
     -- item the new export leaves out.
-    local system = type(decoded.system) == "string" and decoded.system or nil
+    local system = (decoded.system == "wishlist" or HasMarks(decoded.priority)) and "wishlist" or nil
     if RCPL_DB.system ~= system then
         RCPL_DB.priority = {}
         RCPL_DB.system = system
@@ -625,16 +649,6 @@ end
 -- Returns the name portion before the first "-Realm" suffix, if any.
 local function BaseName(name)
     return (name:match("^([^%-]+)")) or name
-end
-
--- A table keyed by "Name-Realm": the exact name first, then the bare name.
-local function ByName(t, playerName)
-    if t[playerName] ~= nil then return t[playerName] end
-    local base = BaseName(playerName)
-    for name, value in pairs(t) do
-        if BaseName(name) == base then return value end
-    end
-    return nil
 end
 
 -- `nonTradeables` is RCLootCouncil's own addon.nonTradeables list (Core.lua):
@@ -829,15 +843,22 @@ end
 local function PlayerMark(playerName, itemID, itemLink)
     local track = CurrentTrack(itemLink)
     if not track then return "N/A (unknown raid difficulty)", COLOR_GREY end
-    local item = type(RCPL_DB.priority) == "table" and RCPL_DB.priority[tostring(itemID)]
-    -- Normal is never exported, and an item with only the other track means
-    -- this one was not imported: not known, rather than not wanted.
-    if not TRACK_LABEL[track] or (type(item) == "table" and not item[track .. "_status"]) then
-        return "N/A", COLOR_GREY
+    -- Normal is never exported, and no marks at all for a track means it was
+    -- not imported: not known, rather than not wanted.
+    local imported = false
+    for _, item in pairs(type(RCPL_DB.priority) == "table" and RCPL_DB.priority or {}) do
+        if type(item) == "table" and item[track .. "_status"] then imported = true break end
     end
-    local byName = {}
-    for _, mark in ipairs(RCPL_Data_Marks(item, track)) do byName[mark.name] = mark end
-    local mark = ByName(byName, playerName)
+    if not imported then return "N/A", COLOR_GREY end
+    -- A name with a realm matches only that realm, however it is spelled: a
+    -- same-named raider's mark must not become theirs. A bare name is someone
+    -- on the viewer's own realm.
+    local bare = not playerName:find("-", 1, true)
+    local mine = NameKey(playerName)
+    local mark
+    for _, m in ipairs(RCPL_Data_Marks(RCPL_DB.priority[tostring(itemID)], track)) do
+        if NameKey(bare and BaseName(m.name) or m.name) == mine then mark = m break end
+    end
     if not mark then return "Not on wishlist", COLOR_GREY, track, nil, 3 end
     if mark.has then return "Awarded", COLOR_GREY end
     return mark.label, RankColor(mark.order), track, nil, mark.order
@@ -962,6 +983,16 @@ local EQUIP_SLOTS = {
     INVTYPE_WEAPONMAINHAND = { "mh2h" }, INVTYPE_RANGED = { "mh2h" }, INVTYPE_RANGEDRIGHT = { "mh2h" },
     INVTYPE_WEAPONOFFHAND = { "oh" }, INVTYPE_SHIELD = { "oh" }, INVTYPE_HOLDABLE = { "oh" },
 }
+
+-- A table keyed by "Name-Realm": the exact name first, then the bare name.
+local function ByName(t, playerName)
+    if t[playerName] ~= nil then return t[playerName] end
+    local base = BaseName(playerName)
+    for name, value in pairs(t) do
+        if BaseName(name) == base then return value end
+    end
+    return nil
+end
 
 -- The raider's sim gain for an item at a track, and whether it is out of date.
 function RCPL_Data_SimGain(playerName, itemID, track)
