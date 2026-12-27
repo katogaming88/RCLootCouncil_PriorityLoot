@@ -472,7 +472,10 @@ local function OnPrioDataReceived(data, sender)
     local leader = GetGroupLeaderName()
     -- Not for a fill-in (#105): they keep showing their own team.
     local onCouncil = addon.isCouncil or addon.isMasterLooter
+    -- A team that went from lists to only sims (#129) names no raider without a
+    -- sim, but one who has the team saved must still lose its old lists.
     local forMe = RCPL_Data_SyncIsForMe(payload, me, onCouncil)
+        or (payload.sims ~= nil and RCPL_Data_Team(key) ~= nil)
     if sender == leader and forMe and RCPL_Data_ShownTeam() ~= key and RCPL_Data_ShowTeam(key) then
         RefreshViews()
     end

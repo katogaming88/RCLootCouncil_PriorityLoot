@@ -372,8 +372,9 @@ local function AnySimName(sims, visit)
         for _, field in ipairs({ "gains", "otherSpecs" }) do
             local items = type(track) == "table" and track[field]
             for _, names in pairs(type(items) == "table" and items or {}) do
-                for name in pairs(type(names) == "table" and names or {}) do
-                    if type(name) == "string" and visit(name) then return true end
+                for name, gain in pairs(type(names) == "table" and names or {}) do
+                    if type(gain) == "table" then gain = select(2, next(gain)) end -- otherSpecs: by spec
+                    if type(name) == "string" and type(gain) == "number" and visit(name) then return true end
                 end
             end
         end

@@ -93,6 +93,7 @@ describe("a team with only sim gains (#129)", function()
         RCPL_DB.teams["7"].importedAtEpoch = 1
         local empty = data(nil)
         empty.sims.H.outOfDate = { KAT }
+        empty.sims.H.otherSpecs = { ["100"] = { [KAT] = {} } }
 
         local ok, why = RCPL_DataImport_Run({ global = { generatedAt = 1000, data = empty } })
         assert.is_false(ok)
@@ -119,6 +120,15 @@ describe("a team with only sim gains (#129)", function()
         deliver()
         assert.is_nil(RCPL_Data_Team("7"))
         assert.equals(0, #printed)
+    end)
+
+    it("clears the team's old lists for a raider with no sim who has the team saved", function()
+        shareTo("Helper-Stormrage", data(1.5))
+        RCPL_Data_SaveImportedData({ team = TEAM, players = { ["Helper-Stormrage"] = {} },
+            priority = { ["100"] = { H = { "Helper-Stormrage" } } } }, "sync")
+        deliver()
+        assert.same({}, RCPL_DB.priority)
+        assert.same({}, RCPL_DB.players)
     end)
 
     it("still goes as data plus sims when the team has lists", function()
