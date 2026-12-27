@@ -441,8 +441,10 @@ end
 -- half of the full dataset, so this MERGES into whatever's already stored
 -- instead of wiping it -- importing Hero then Myth (either order, or
 -- re-importing just one track later) accumulates into one complete
--- dataset rather than each import discarding the other's data. `/rcpl
--- reset` (RCPL_Data_ResetData) remains the explicit way to start fresh.
+-- dataset rather than each import discarding the other's data. The track an
+-- import carries is replaced whole, so items gone from the export go here too
+-- (#133). `/rcpl reset` (RCPL_Data_ResetData) remains the explicit way to
+-- start fresh.
 --
 -- A "sync" payload (or a "bridge" one, from the Sync app's data addon, which
 -- is the whole export) is different: Broadcast() (Modules/prioSync.lua) always
@@ -534,20 +536,19 @@ function RCPL_Data_SaveImportedData(decoded, source)
     -- plain assignment there.
     local priorityCount = 0
     if type(decoded.priority) == "table" then
-        -- A Wishlist export lists only items someone marked, so an item nobody
-        -- wants any more is just missing: drop the old marks of the track(s)
-        -- this import carries first.
-        if RCPL_Data_IsWishlist() then
-            for _, track in ipairs({ "H", "M" }) do
-                local carried = false
-                for _, trackData in pairs(decoded.priority) do
-                    if type(trackData) == "table" and trackData[track] ~= nil then carried = true break end
-                end
-                if carried then
-                    for id, item in pairs(RCPL_DB.priority) do
-                        item[track], item[track .. "_status"], item[track .. "_received"] = nil, nil, nil
-                        if next(item) == nil then RCPL_DB.priority[id] = nil end
-                    end
+        -- An export lists only items someone is ranked on or marked, so an
+        -- item nobody wants any more is just missing: drop everything stored
+        -- for the track(s) this import carries first (#133).
+        for _, track in ipairs({ "H", "M" }) do
+            local carried = false
+            for _, trackData in pairs(decoded.priority) do
+                if type(trackData) == "table" and trackData[track] ~= nil then carried = true break end
+            end
+            if carried then
+                for id, item in pairs(RCPL_DB.priority) do
+                    item[track], item[track .. "_status"] = nil, nil
+                    item[track .. "_received"], item[track .. "_sidegrade"] = nil, nil
+                    if next(item) == nil then RCPL_DB.priority[id] = nil end
                 end
             end
         end
@@ -555,14 +556,6 @@ function RCPL_Data_SaveImportedData(decoded, source)
             if type(trackData) == "table" then
                 local existing = RCPL_DB.priority[itemIDStr]
                 if type(existing) ~= "table" then existing = {} end
-                -- The Sidegrade list is sparse: an item whose track has
-                -- nobody on it carries no key, so a re-import of that
-                -- track drops the old list instead of keeping it.
-                for _, trackKey in ipairs({ "H", "M" }) do
-                    if trackData[trackKey] ~= nil then
-                        existing[trackKey .. "_sidegrade"] = nil
-                    end
-                end
                 for trackKey, trackValue in pairs(trackData) do
                     existing[trackKey] = trackValue
                 end
