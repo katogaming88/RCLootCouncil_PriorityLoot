@@ -13,7 +13,7 @@ local PAD = 18
 local ROW_H = 28
 
 local rowOrder = {}   -- names, insertion order; the first is the local player
-local rowData  = {}   -- name -> { version = string|nil, isSelf = bool, missing = bool }
+local rowData  = {}   -- name -> { version = string|nil, isSelf = bool, missing = bool, class = string|nil }
 local redraw          -- set by the page
 
 local function Changed() if redraw then redraw() end end
@@ -31,7 +31,7 @@ local function IsNewerVersion(current, other)
     return o3 > c3
 end
 
--- One entry per person for the page: { name, version, word, tone } where tone
+-- One entry per person for the page: { name, version, word, tone, class } where tone
 -- is "good", "warn", "bad" or "muted" (the page picks the color).
 function RCPL_VersionCheck_Rows()
     local mine = rowData[rowOrder[1]] and rowData[rowOrder[1]].version
@@ -52,7 +52,9 @@ function RCPL_VersionCheck_Rows()
         else
             word, tone = "older", "warn"
         end
-        rows[#rows + 1] = { name = name, version = e.version, word = word, tone = tone, isSelf = e.isSelf }
+        rows[#rows + 1] = {
+            name = name, version = e.version, word = word, tone = tone, isSelf = e.isSelf, class = e.class,
+        }
     end
     return rows
 end
@@ -69,11 +71,12 @@ function RCPL_VersionCheck_Reset(selfName, selfVersion)
 end
 
 -- A placeholder for someone a reply is expected from, "waiting..." until they
--- answer or the check times out.
-function RCPL_VersionCheck_SeedWaiting(name)
+-- answer or the check times out. class ("MAGE") comes from the guild roster: the
+-- game only knows the class of people in your group.
+function RCPL_VersionCheck_SeedWaiting(name, class)
     if rowData[name] then return end
     rowOrder[#rowOrder + 1] = name
-    rowData[name] = { isSelf = false }
+    rowData[name] = { isSelf = false, class = class }
     Changed()
 end
 
@@ -100,8 +103,8 @@ end
 
 local function ShortName(full) return (full:match("^([^%-]+)")) or full end
 
-local function ColoredName(full)
-    local cls = select(2, UnitClass(full)) or select(2, UnitClass(ShortName(full)))
+local function ColoredName(full, class)
+    local cls = class or select(2, UnitClass(full)) or select(2, UnitClass(ShortName(full)))
     local cc = cls and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
     return cc and ("|c" .. cc.colorStr .. ShortName(full) .. "|r") or ShortName(full)
 end
@@ -174,7 +177,7 @@ RCPL_HubPages.versions = function(page)
         for i, e in ipairs(list) do
             if e.version then have = have + 1 end
             local r = Row(i)
-            r.name:SetText(ColoredName(e.name))
+            r.name:SetText(ColoredName(e.name, e.class))
             r.version:SetText(e.version or "")
             r.word:SetText(e.word)
             r.word:SetTextColor(unpack(TONES[e.tone]))
