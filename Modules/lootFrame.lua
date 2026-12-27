@@ -55,6 +55,7 @@ end
 local function PlaceText(row)
     if row.awarded then return "Awarded" end
     if row.place then return Ordinal(row.place) end
+    if row.sidegrade then return "|cff" .. Hex(RCPL_Data_RankColor(99)) .. row.sidegrade .. "|r" end
     return row.listed and "Wishlist" or ""
 end
 
@@ -71,6 +72,8 @@ local function LineText(wishes)
     elseif row.listed then
         parts[#parts + 1] = "On wishlist"
         color = WISHLIST_FALLBACK_COLOR
+    elseif row.sidegrade then
+        parts[#parts + 1] = row.sidegrade
     end
     if row.gain then parts[#parts + 1] = GainText(row) end
     if #parts == 0 then return nil end
@@ -151,6 +154,7 @@ local function PopupLine(i)
     line.gain = S.Text(line, "GameFontHighlight", "RIGHT")
     line.others = S.Text(line, "GameFontHighlightSmall", "RIGHT")
     line.place = S.Text(line, "GameFontHighlight", "RIGHT")
+    line.place:SetWidth(70) -- a team's own name for Sidegrade can be long
     line.name = S.Text(line, "GameFontHighlight")
     line.name:SetPoint("LEFT", line.icon, "RIGHT", 7, 0)
     line:SetScript("OnEnter", function(self)
@@ -210,7 +214,7 @@ function ShowPopup(entry)
     for i, row in ipairs(wishes.rows) do
         local line = PopupLine(i)
         line.on:SetShown(row == wishes.dropped)
-        line.num:SetText(row.n)
+        line.num:SetText(row.n or "")
         line.place:SetText(PlaceText(row))
         line.place:SetPoint("RIGHT", -90 - extra, 0)
         line.gain:SetText(GainText(row))
