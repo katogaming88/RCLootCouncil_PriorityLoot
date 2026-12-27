@@ -45,7 +45,7 @@ A World of Warcraft addon (patch **12.1.5 – Midnight**) that integrates with [
 
 1. Open the WGA Raid Hub officer dashboard's Priority tab and click **Generate** (or **Regenerate**) — this produces a **Base64-encoded JSON string** matching the format below, computed live, no manual spreadsheet step required.
 2. In-game, type `/rcpl import`. **If you're already grouped, you must be the raid/party leader** -- anyone else gets refused outright (the window names the current leader, and when they last imported if they already have). Importing before the raid forms (not grouped yet) always works, since there's no leader to defer to.
-3. Paste the export string into the text box and click **Confirm**.
+3. Paste the export string into the text box and click **Confirm**. It replaces the item lists stored for the difficulty it carries (Heroic or Mythic), so items no longer in the export go away; the other difficulty's lists stay.
 4. The addon prints a confirmation with the number of players and priority items imported, then prompts to reload your UI. Reload when it asks -- SavedVariables only get written to disk on reload/logout, so the import isn't safely saved until then. Data persists via SavedVariables until the next import or a manual reset.
 5. The import also broadcasts the data to your current raid/party immediately, so other officers and raiders in the group pick it up without importing themselves. If you imported before the raid formed, pass yourself raid lead once it does (or have the leader run `/rcpl sync` once grouped, or re-run `/rcpl broadcast` yourself after becoming leader) so the broadcast actually goes out. If someone missed it (e.g. joined afterward), have them run `/rcpl sync` once they're in the group.
 

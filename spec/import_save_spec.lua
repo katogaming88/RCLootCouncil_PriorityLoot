@@ -121,6 +121,44 @@ describe("RCPL_Data_SaveImportedData", function()
         assert.same({ "Bob-Realm" }, entry.M_sidegrade)
     end)
 
+    it("drops items a re-import of their track no longer has, and keeps the other track's (#133)", function()
+        RCPL_Data_SaveImportedData({
+            players = { ["Alice-Realm"] = {} },
+            priority = {
+                ["100"] = { H = { "Alice-Realm" }, H_status = {} },
+                ["200"] = { H = {}, H_status = {}, H_sidegrade = { "Alice-Realm" } },
+                ["300"] = { H = { "Alice-Realm" }, H_status = {}, H_sidegrade = { "Bob-Realm" },
+                            M = { "Bob-Realm" }, M_status = {}, M_sidegrade = { "Alice-Realm" } },
+            },
+        })
+        RCPL_Data_SaveImportedData({
+            players = { ["Alice-Realm"] = {} },
+            priority = { ["100"] = { H = { "Bob-Realm" }, H_status = {} } },
+        })
+        assert.same({
+            ["100"] = { H = { "Bob-Realm" }, H_status = {} },
+            ["300"] = { M = { "Bob-Realm" }, M_status = {}, M_sidegrade = { "Alice-Realm" } },
+        }, RCPL_DB.priority)
+
+        -- The other way round: Mythic alone leaves Heroic.
+        RCPL_Data_SaveImportedData({
+            players = { ["Alice-Realm"] = {} },
+            priority = { ["400"] = { M = { "Alice-Realm" }, M_status = {} } },
+        })
+        assert.same({
+            ["100"] = { H = { "Bob-Realm" }, H_status = {} },
+            ["400"] = { M = { "Alice-Realm" }, M_status = {} },
+        }, RCPL_DB.priority)
+    end)
+
+    it("an import with no item lists clears none (#133)", function()
+        local priority = { ["100"] = { H = { "Alice-Realm" }, H_status = {} } }
+        RCPL_Data_SaveImportedData({ players = { ["Alice-Realm"] = {} }, priority = priority })
+        RCPL_Data_SaveImportedData({ players = { ["Alice-Realm"] = {} }, priority = {} })
+        RCPL_Data_SaveImportedData({ players = { ["Alice-Realm"] = {} } })
+        assert.same({ ["100"] = { H = { "Alice-Realm" }, H_status = {} } }, RCPL_DB.priority)
+    end)
+
     it("re-importing the same track for an item overwrites just that track's keys", function()
         RCPL_Data_SaveImportedData({
             players  = {},
