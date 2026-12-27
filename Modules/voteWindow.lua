@@ -220,12 +220,15 @@ local function CreateRow(i)
             r.cells[col.key] = Text(r, col.font or "GameFontHighlight", col.just)
         end
     end
-    -- Hover targets for the votes and note tooltips.
+    -- Hover targets for the tooltips. They pass clicks to the row themselves:
+    -- giving a frame an OnEnter script turns its mouse clicks back on, so
+    -- SetMouseClickEnabled(false) here would not last.
+    local function PassClick(_, button) OnRowClick(r, button) end
     for _, key in ipairs({ "votes", "note", "response" }) do
         local hit = CreateFrame("Frame", nil, r)
         hit:SetAllPoints(r.cells[key])
         hit:SetScript("OnLeave", HideTooltip)
-        hit:SetMouseClickEnabled(false)  -- clicks fall through to the row
+        hit:SetScript("OnMouseUp", PassClick)
         r[key .. "Hit"] = hit
     end
     -- The Sim column's is the full row height: its two texts move up and down.
@@ -233,7 +236,7 @@ local function CreateRow(i)
     r.simHit:SetSize(140, ROW_H)
     r.simHit:SetPoint("LEFT", r.cells.prio, "RIGHT", 5, 0)
     r.simHit:SetScript("OnLeave", HideTooltip)
-    r.simHit:SetMouseClickEnabled(false)
+    r.simHit:SetScript("OnMouseUp", PassClick)
     r:EnableMouse(true)
     r:SetScript("OnMouseUp", OnRowClick)
     r.vote = Button(r, BTN_W, ROW_H - 4, L["Vote"])
