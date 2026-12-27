@@ -30,12 +30,12 @@ function RCPL_DataImport_Run(env)
     -- Newer than the last import of the same team (#99).
     local have = RCPL_Data_TeamImportedAt(src.data.team) or 0
     if src.generatedAt <= have then return false, "not newer" end
-    local players, priority = RCPL_Data_SaveImportedData(src.data, "bridge")
-    if players == 0 and priority == 0 then return false, "invalid" end
+    local players, priority, saved = RCPL_Data_SaveImportedData(src.data, "bridge")
+    if not saved then return false, "invalid" end
     local _, team = RCPL_Data_ShownTeam()
     print(string.format(
         "|cFF00FF00[RCLootCouncil_PriorityLoot]|r Imported %s's priority data from the Raid Hub Sync app"
-        .. " (%d player(s), %d priority item(s)).", team or "Unknown team", players, priority))
+        .. " (%s).", team or "Unknown team", RCPL_Data_CountText(players, priority)))
     return true
 end
 

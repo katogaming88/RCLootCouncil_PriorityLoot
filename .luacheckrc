@@ -83,6 +83,8 @@ globals = {
     "RCPL_Data_GetPlayerPriority",
     "RCPL_Data_SlotWishes",
     "RCPL_Data_SimGain",
+    "RCPL_Data_HasSims",
+    "RCPL_Data_CountText",
     "RCPL_Data_OtherSims",
     "RCPL_Data_OtherSimsText",
     "RCPL_Data_SimText",

@@ -89,16 +89,15 @@ function RCPL_ImportString(raw)
         return false, "|cFFFF4444JSON parse error. Check your export string.|r"
     end
 
-    local playerCount, priorityCount = RCPL_Data_SaveImportedData(decoded, "local")
-    priorityCount = priorityCount or 0
-    if playerCount == 0 and priorityCount == 0 then
-        return false, "|cFFFF4444Import succeeded but contained no player or priority entries.|r"
+    local playerCount, priorityCount, saved = RCPL_Data_SaveImportedData(decoded, "local")
+    if not saved then
+        return false, "|cFFFF4444Import succeeded but contained no player, priority or sim entries.|r"
     end
 
     -- Names the team (#99), so an officer can see whose data this is.
     local _, team = RCPL_Data_ShownTeam()
-    local msg = string.format("Imported %s: %d player(s) and %d priority item(s).",
-        team or "Unknown team", playerCount, priorityCount)
+    local msg = string.format("Imported %s: %s.",
+        team or "Unknown team", RCPL_Data_CountText(playerCount, priorityCount))
     print("|cFF00FF00[RCLootCouncil_PriorityLoot]|r " .. msg)
     StaticPopup_Show("RCPL_RELOAD_AFTER_IMPORT")
     -- Share the freshly-imported data with the rest of the raid/party right

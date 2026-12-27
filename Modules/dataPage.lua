@@ -314,6 +314,7 @@ RCPL_HubPages.data = function(page)
             parts[1] = team
             parts[2] = Count(RCPL_DB.priority) .. " items"
             parts[3] = Count(RCPL_DB.players) .. " raiders"
+            if RCPL_Data_HasSims(RCPL_DB.sims) then parts[3] = parts[3] .. ", with sims" end
             parts[4] = "from " .. (SOURCES[RCPL_DB.importSource] or "an earlier import")
         else
             parts[1] = "No priority data yet. Import it, or let Raid Hub Sync bring it in."
