@@ -1198,14 +1198,17 @@ function RCPL_Data_SlotWishes(playerName, itemID, equipLoc, itemLink, class)
     local track = CurrentTrack(itemLink)
     local priority = type(RCPL_DB.priority) == "table" and RCPL_DB.priority or {}
     local mine = NameKey(playerName)
-    keys = keys or EQUIP_SLOTS[equipLoc]
-        or (MarkedSidegrade(priority[tostring(itemID)], track, mine) and ItemSlots(itemID)) or {}
+    local dropMark = MarkedSidegrade(priority[tostring(itemID)], track, mine) and StatusLabel("ok") or nil
+    keys = keys or EQUIP_SLOTS[equipLoc] or (dropMark and ItemSlots(itemID)) or {}
 
     local rows, seen, dropped = {}, {}, nil
     local function Add(id, wished, sidegrade)
         if seen[id] then return end
         local text, _, _, rank = RCPL_Data_GetPlayerPriority(playerName, id, equipLoc, itemLink)
         local awarded = text == "Awarded"
+        -- Never ranked, so a place found here is a same-named raider's from
+        -- another realm (the lookup falls back to the bare name).
+        if sidegrade then rank = nil end
         if not (wished or sidegrade or rank or awarded) then return end
         seen[id] = true
         local gain, stale, others
@@ -1227,7 +1230,7 @@ function RCPL_Data_SlotWishes(playerName, itemID, equipLoc, itemLink, class)
             wishedDrop = wishedDrop or id == itemID
         end
     end
-    if not wishedDrop then Add(itemID, false) end
+    if not wishedDrop then Add(itemID, false, dropMark) end
     for idStr, item in pairs(priority) do
         local id = tonumber(idStr)
         if id and MarkedSidegrade(item, track, mine) then

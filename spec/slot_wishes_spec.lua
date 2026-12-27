@@ -191,6 +191,30 @@ describe("wishes in this slot (#65)", function()
                 assert.equals("Sidegrade", w.rows[i].sidegrade)
                 assert.equals(w.rows[i].id == 102, w.rows[i].awarded)
             end
+
+            -- The same when the one they have is the drop: still no number.
+            w = wishes(102, HEAD)
+            assert.equals(100, w.rows[1].id)
+            assert.equals(1, w.rows[1].n)
+            assert.is_true(w.dropped.awarded)
+            assert.is_nil(w.dropped.n)
+        end)
+
+        it("stay under the BiS picks when won in game, and never take a same-named raider's place", function()
+            equip({ [100] = HEAD, [101] = HEAD })
+            load({ [ME] = { helm = { bis = { 100 } } } },
+                { ["101"] = { H = { "Other-Stormrage", "Kat-Illidan" }, H_sidegrade = { ME } } },
+                { H = { gains = { ["100"] = { [ME] = 1 }, ["101"] = { [ME] = 9 } } } })
+
+            for _, won in ipairs({ false, true }) do
+                if won then RCPL_Data_MarkAwarded(ME, "101", LINK, "H") end
+                local w = wishes(101, HEAD)
+                assert.same({ 100, 101 }, { w.rows[1].id, w.rows[2].id })
+                assert.is_nil(w.dropped.n)
+                assert.is_nil(w.dropped.place)
+                assert.is_false(w.dropped.listed)
+                assert.equals(won, w.dropped.awarded)
+            end
         end)
     end)
 
