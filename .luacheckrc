@@ -60,7 +60,7 @@ read_globals = {
     "StaticPopup_Show", "C_UI", "ReloadUI",
     "C_AddOns", "IsAddOnLoaded", "GetAddOnMetadata",
     "GetNumGuildMembers", "GetGuildRosterInfo",
-    "C_WeeklyRewards", "GetSpecialization", "GetSpecializationInfo", "CONFIRMATION_PROMPT_BONUS_ROLL", "C_CurrencyInfo", "C_ItemUpgrade", "C_DateAndTime", "C_Item", "hooksecurefunc", "GetNormalizedRealmName",
+    "C_WeeklyRewards", "GetSpecialization", "GetSpecializationInfo", "GetSpecializationInfoByID", "CONFIRMATION_PROMPT_BONUS_ROLL", "C_CurrencyInfo", "C_ItemUpgrade", "C_DateAndTime", "C_Item", "hooksecurefunc", "GetNormalizedRealmName",
     "IsAltKeyDown", "RAID_CLASS_COLORS", "MenuUtil", "GameFontHighlightSmall", "IsModifiedClick", "HandleModifiedItemClick",
 }
 
@@ -83,6 +83,8 @@ globals = {
     "RCPL_Data_GetPlayerPriority",
     "RCPL_Data_SlotWishes",
     "RCPL_Data_SimGain",
+    "RCPL_Data_OtherSims",
+    "RCPL_Data_OtherSimsText",
     "RCPL_Data_SimText",
     "RCPL_Data_GainText",
     "RCPL_Data_SetTeamSims",

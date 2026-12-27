@@ -1016,16 +1016,76 @@ function RCPL_Data_GainText(gain, stale)
     return (gain < 0 and "|cffff5555" or "|cff33ff33") .. text .. "|r"
 end
 
+-- The export names specs in English; the game's own names follow the client's
+-- language, so specs are looked up by ID. Per class: Frost, Holy, Protection
+-- and Restoration each belong to two.
+local SPEC_IDS = {
+    DEATHKNIGHT = { Blood = 250, Frost = 251, Unholy = 252 },
+    DEMONHUNTER = { Havoc = 577, Vengeance = 581, Devourer = 1480 },
+    DRUID = { Balance = 102, Feral = 103, Guardian = 104, Restoration = 105 },
+    EVOKER = { Devastation = 1467, Preservation = 1468, Augmentation = 1473 },
+    HUNTER = { ["Beast Mastery"] = 253, Marksmanship = 254, Survival = 255 },
+    MAGE = { Arcane = 62, Fire = 63, Frost = 64 },
+    MONK = { Brewmaster = 268, Windwalker = 269, Mistweaver = 270 },
+    PALADIN = { Holy = 65, Protection = 66, Retribution = 70 },
+    PRIEST = { Discipline = 256, Holy = 257, Shadow = 258 },
+    ROGUE = { Assassination = 259, Outlaw = 260, Subtlety = 261 },
+    SHAMAN = { Elemental = 262, Enhancement = 263, Restoration = 264 },
+    WARLOCK = { Affliction = 265, Demonology = 266, Destruction = 267 },
+    WARRIOR = { Arms = 71, Fury = 72, Protection = 73 },
+}
+
+-- The raider's sims for specs other than their roster one (#126), by spec name:
+-- a list of { name, icon, gain, stale }, or nil when there are none. For
+-- information only: never sort by these. class is the game's class token
+-- ("MAGE"); without a match the spec shows by name instead of icon.
+function RCPL_Data_OtherSims(playerName, itemID, track, class)
+    local sims = type(RCPL_DB) == "table" and type(RCPL_DB.sims) == "table" and RCPL_DB.sims[track]
+    if type(sims) ~= "table" or type(sims.otherSpecs) ~= "table" then return nil end
+    local names = sims.otherSpecs[tostring(itemID)]
+    local gains = type(names) == "table" and ByName(names, playerName)
+    if type(gains) ~= "table" then return nil end
+    local old = type(sims.otherSpecsOutOfDate) == "table" and ByName(sims.otherSpecsOutOfDate, playerName)
+    local stale = {}
+    for _, spec in ipairs(type(old) == "table" and old or {}) do stale[spec] = true end
+
+    local list = {}
+    for spec, gain in pairs(gains) do
+        if type(spec) == "string" and type(gain) == "number" then
+            local id = SPEC_IDS[class] and SPEC_IDS[class][spec]
+            local _, name, icon
+            if id and GetSpecializationInfoByID then
+                _, name, _, icon = GetSpecializationInfoByID(id)
+            end
+            list[#list + 1] = { spec = spec, name = name or spec, icon = icon, gain = gain, stale = stale[spec] or false }
+        end
+    end
+    if #list == 0 then return nil end
+    table.sort(list, function(a, b) return a.spec < b.spec end)
+    return list
+end
+
+-- Those sims on one line, all grey, each after its dimmed spec icon.
+function RCPL_Data_OtherSimsText(others)
+    local parts = {}
+    for i, o in ipairs(others or {}) do
+        local mark = o.icon and "|T" .. o.icon .. ":11:11:0:0:64:64:5:59:5:59:150:150:150|t" or o.name
+        parts[i] = string.format("%s |cff8c99ab%.2f%%%s|r", mark, o.gain, o.stale and " old" or "")
+    end
+    return table.concat(parts, "  ")
+end
+
 -- A candidate's sim gain for the drop, at its difficulty, as the voting window
 -- shows it (#62): the text ("" with no sim or an unknown difficulty), the gain
--- for sorting, and whether the sim is out of date. A tier token's gain is
--- exported under the token itself.
-function RCPL_Data_SimText(playerName, itemID, itemLink)
+-- for sorting, whether the sim is out of date, and their other specs' sims
+-- (RCPL_Data_OtherSims). A tier token's gain is exported under the token itself.
+function RCPL_Data_SimText(playerName, itemID, itemLink, class)
     local track = itemID and type(playerName) == "string" and CurrentTrack(itemLink)
     if not track then return "" end
+    local others = RCPL_Data_OtherSims(playerName, itemID, track, class)
     local gain, stale = RCPL_Data_SimGain(playerName, itemID, track)
-    if not gain then return "" end
-    return RCPL_Data_GainText(gain, stale), gain, stale
+    if not gain then return "", nil, nil, others end
+    return RCPL_Data_GainText(gain, stale), gain, stale, others
 end
 
 local function Before(a, b)
@@ -1044,9 +1104,9 @@ end
 -- gain, then by their place on it, then the order they were added. Returns
 -- { track, slot, rows, dropped }; dropped is the dropped item's row, or nil
 -- when they neither want it nor are ranked on it. A row is { id, n, gain,
--- stale, awarded, listed, place }. place is set only up to the limit: a later
--- one never leaves this function.
-function RCPL_Data_SlotWishes(playerName, itemID, equipLoc, itemLink)
+-- stale, others, awarded, listed, place }. place is set only up to the limit: a
+-- later one never leaves this function. others is RCPL_Data_OtherSims for class.
+function RCPL_Data_SlotWishes(playerName, itemID, equipLoc, itemLink, class)
     if type(RCPL_DB) ~= "table" or type(RCPL_DB.players) ~= "table" or type(playerName) ~= "string" then
         return nil
     end
@@ -1075,9 +1135,15 @@ function RCPL_Data_SlotWishes(playerName, itemID, equipLoc, itemLink)
         local awarded = text == "Awarded"
         if not (wished or rank or awarded) then return end
         seen[id] = true
-        local gain, stale
-        if track then gain, stale = RCPL_Data_SimGain(playerName, id, track) end
-        local row = { id = id, rank = rank, gain = gain, stale = stale, awarded = awarded, order = #rows + 1 }
+        local gain, stale, others
+        if track then
+            gain, stale = RCPL_Data_SimGain(playerName, id, track)
+            others = RCPL_Data_OtherSims(playerName, id, track, class)
+        end
+        local row = {
+            id = id, rank = rank, gain = gain, stale = stale, others = others,
+            awarded = awarded, order = #rows + 1,
+        }
         rows[#rows + 1] = row
         if id == itemID then dropped = row end
     end
