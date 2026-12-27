@@ -100,6 +100,36 @@ describe("wishes in this slot (#65)", function()
         assert.equals("", RCPL_Data_SimText(ME, 100, LINK))
     end)
 
+    it("lists other specs' sims by name, with the class's own icon, and never sorts by them (#126)", function()
+        _G.GetSpecializationInfoByID = function(id) return id, "Local" .. id, "", 9000 + id end
+        load({ [ME] = { helm = { bis = { 100, 101 } } } }, {}, { H = {
+            gains = { ["101"] = { [ME] = 0.5 } }, outOfDate = {},
+            otherSpecs = { ["100"] = { [ME] = { Frost = 9, Arcane = -1.25 } } },
+            otherSpecsOutOfDate = { [ME] = { "Frost" } },
+        } })
+
+        local text, gain, _, others = RCPL_Data_SimText("Kat", 100, LINK, "MAGE")
+        assert.equals("", text)
+        assert.is_nil(gain)
+        assert.same({
+            { spec = "Arcane", name = "Local62", icon = 9062, gain = -1.25, stale = false },
+            { spec = "Frost", name = "Local64", icon = 9064, gain = 9, stale = true },
+        }, others)
+        assert.equals(251, RCPL_Data_OtherSims(ME, 100, "H", "DEATHKNIGHT")[2].icon - 9000)
+
+        local line = RCPL_Data_OtherSimsText(others)
+        assert.truthy(line:find("|T9062:.-|t |cff8c99ab%-1%.25%%|r |T9064:.-|t |cff8c99ab9%.00%% old|r"))
+        assert.equals("", RCPL_Data_OtherSimsText(nil))
+        -- No known class: the spec's name in place of its icon.
+        assert.truthy(RCPL_Data_OtherSimsText(RCPL_Data_OtherSims(ME, 100, "H")):find("^|cff8c99abArcane|r "))
+
+        local w = RCPL_Data_SlotWishes(ME, 100, "INVTYPE_HEAD", LINK, "MAGE")
+        assert.same({ 101, 100 }, { w.rows[1].id, w.rows[2].id })
+        assert.equals(2, #w.dropped.others)
+        assert.is_nil(w.rows[1].others)
+        _G.GetSpecializationInfoByID = nil
+    end)
+
     it("shows a gain green and a loss red", function()
         assert.equals("|cff33ff331.50%|r", RCPL_Data_GainText(1.5))
         assert.equals("|cffff5555-1.50%|r", RCPL_Data_GainText(-1.5))

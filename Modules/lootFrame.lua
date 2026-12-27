@@ -14,8 +14,9 @@ local RCPLootFrame = RCPLAddon:NewModule("RCPLootFrame", "AceHook-3.0", "AceTime
 -- cyan RCLootCouncil gives the item type beside it.
 local WISHLIST_FALLBACK_COLOR = { r = 1.0, g = 0.4, b = 0.75 }
 
-local ROW_HEIGHT = 24
+local ROW_HEIGHT = 28
 local POPUP_WIDTH = 430
+local SIM_WIDTH = 68 -- of the Sim column; it widens for other specs' sims
 
 -- RCLootCouncil reuses entry widgets, so our pieces are kept per entry.
 local extras = {}
@@ -103,9 +104,10 @@ local function BuildPopup()
         fs:SetPoint(anchor, f, anchor, x, -32)
         fs:SetTextColor(unpack(S.C.muted))
         fs:SetText(text)
+        return fs
     end
     Head("Item", "TOPLEFT", 34, "LEFT")
-    Head("Priority", "TOPRIGHT", -91, "RIGHT")
+    f.placeHead = Head("Priority", "TOPRIGHT", -91, "RIGHT")
     Head("Sim", "TOPRIGHT", -12, "RIGHT")
 
     local close = CreateFrame("Button", nil, f)
@@ -147,9 +149,8 @@ local function PopupLine(i)
     line.icon:SetSize(18, 18)
     line.icon:SetPoint("LEFT", 22, 0)
     line.gain = S.Text(line, "GameFontHighlight", "RIGHT")
-    line.gain:SetPoint("RIGHT", -11, 0)
+    line.others = S.Text(line, "GameFontHighlightSmall", "RIGHT")
     line.place = S.Text(line, "GameFontHighlight", "RIGHT")
-    line.place:SetPoint("RIGHT", -90, 0)
     line.name = S.Text(line, "GameFontHighlight")
     line.name:SetPoint("LEFT", line.icon, "RIGHT", 7, 0)
     line:SetScript("OnEnter", function(self)
@@ -198,12 +199,24 @@ function ShowPopup(entry)
     -- Said outright, so an empty Priority column explains itself.
     local track = RCPL_Data_TrackLabel(wishes.track) or "difficulty unknown"
     popup.sub:SetText(table.concat({ wishes.slot, track }, wishes.slot and ", " or ""))
+    local extra = 0
+    for i, row in ipairs(wishes.rows) do
+        local line = PopupLine(i)
+        line.others:SetText(RCPL_Data_OtherSimsText(row.others))
+        extra = math.max(extra, math.ceil(line.others:GetStringWidth()) - SIM_WIDTH)
+    end
+    popup:SetWidth(POPUP_WIDTH + extra)
+    popup.placeHead:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -91 - extra, -32)
     for i, row in ipairs(wishes.rows) do
         local line = PopupLine(i)
         line.on:SetShown(row == wishes.dropped)
         line.num:SetText(row.n)
         line.place:SetText(PlaceText(row))
+        line.place:SetPoint("RIGHT", -90 - extra, 0)
         line.gain:SetText(GainText(row))
+        -- Other specs go under the roster spec's gain, or in its place without one.
+        line.gain:SetPoint("RIGHT", -11, row.others and 6 or 0)
+        line.others:SetPoint("RIGHT", -11, row.gain and -7 or 0)
         -- The name takes what the two columns leave.
         line.name:SetWidth(POPUP_WIDTH - 205)
         FillItem(line, row.id)
@@ -239,10 +252,12 @@ local function UpdateEntry(entry, item, playerName)
     ex.wishes = nil
 
     local itemID = item and GetItemIDFromLink(item.link)
+    local _, class = UnitClass("player")
     -- A tier token has no equip slot, so an empty one is not skipped.
-    local wishes = itemID and RCPL_Data_SlotWishes(playerName, itemID, item.equipLoc, item.link)
+    local wishes = itemID and RCPL_Data_SlotWishes(playerName, itemID, item.equipLoc, item.link, class)
     local text = LineText(wishes)
-    local more = wishes and (#wishes.rows > 1 or (#wishes.rows == 1 and not wishes.dropped))
+    -- The card's line has only the roster spec's sim, so other specs' open the popup too.
+    local more = wishes and (#wishes.rows > 1 or (#wishes.rows == 1 and (not wishes.dropped or wishes.dropped.others)))
     local beside = WowauditActive()
 
     if beside then

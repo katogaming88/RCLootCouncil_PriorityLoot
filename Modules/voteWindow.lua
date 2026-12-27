@@ -26,7 +26,7 @@ local C, Solid, Outline, Text = RCPL_Style.C, RCPL_Style.Solid, RCPL_Style.Outli
 local StyleScrollBar = RCPL_Style.StyleScrollBar
 
 local ROW_H   = 28
-local WIDTH   = 907
+local WIDTH   = 977
 local HEIGHT  = 520
 local TAB_SZ  = 30
 
@@ -35,18 +35,20 @@ local COLS = {
     { key = "name",     x = 10,  w = 130, title = "Name" },
     { key = "response", x = 145, w = 155, title = "Response" },
     { key = "prio",     x = 305, w = 105, title = "Priority" },
-    { key = "sim",      x = 415, w = 70,  title = "Sim",   just = "CENTER" },
-    { key = "ilvl",     x = 490, w = 45,  title = "ilvl",  just = "CENTER" },
-    { key = "diff",     x = 535, w = 40,  title = "Diff",  just = "CENTER" },
+    { key = "sim",      x = 415, w = 140, title = "Sim",   just = "CENTER" },
+    -- Other specs' sims (#126), small and grey under the roster spec's.
+    { key = "others",   x = 415, w = 140, title = "",      just = "CENTER", font = "GameFontHighlightSmall" },
+    { key = "ilvl",     x = 560, w = 45,  title = "ilvl",  just = "CENTER" },
+    { key = "diff",     x = 605, w = 40,  title = "Diff",  just = "CENTER" },
     -- What the candidate has equipped in this slot (two for rings/trinkets),
     -- as in RCLootCouncil's own g1/g2 columns.
-    { key = "gear1",    x = 577, w = 20,  title = L["g1"], just = "CENTER", gear = true },
-    { key = "gear2",    x = 601, w = 20,  title = L["g2"], just = "CENTER", gear = true },
-    { key = "roll",     x = 623, w = 40,  title = "Roll",  just = "CENTER" },
-    { key = "votes",    x = 663, w = 45,  title = "Votes", just = "CENTER" },
-    { key = "note",     x = 713, w = 22,  title = "" },
+    { key = "gear1",    x = 647, w = 20,  title = L["g1"], just = "CENTER", gear = true },
+    { key = "gear2",    x = 671, w = 20,  title = L["g2"], just = "CENTER", gear = true },
+    { key = "roll",     x = 693, w = 40,  title = "Roll",  just = "CENTER" },
+    { key = "votes",    x = 733, w = 45,  title = "Votes", just = "CENTER" },
+    { key = "note",     x = 783, w = 22,  title = "" },
 }
-local VOTE_X, AWARD_X, BTN_W = 738, 816, 72
+local VOTE_X, AWARD_X, BTN_W = 808, 886, 72
 local RESPONSE_X = 145
 
 local frame
@@ -60,7 +62,7 @@ local function PlaceCells(cells)
         local fs = cells[col.key]
         local shift = col.x > RESPONSE_X and extraW or 0
         fs:ClearAllPoints()
-        fs:SetPoint("LEFT", col.x + shift, 0)
+        fs:SetPoint("LEFT", col.x + shift, fs.y or 0)
         fs:SetWidth(col.w + (col.key == "response" and extraW or 0))
     end
 end
@@ -215,17 +217,26 @@ local function CreateRow(i)
             g:SetScript("OnLeave", function() addon:HideTooltip() end)
             r.cells[col.key] = g
         else
-            r.cells[col.key] = Text(r, "GameFontHighlight", col.just)
+            r.cells[col.key] = Text(r, col.font or "GameFontHighlight", col.just)
         end
     end
-    -- Hover targets for the votes and note tooltips.
+    -- Hover targets for the tooltips. They pass clicks to the row themselves:
+    -- giving a frame an OnEnter script turns its mouse clicks back on, so
+    -- SetMouseClickEnabled(false) here would not last.
+    local function PassClick(_, button) OnRowClick(r, button) end
     for _, key in ipairs({ "votes", "note", "response" }) do
         local hit = CreateFrame("Frame", nil, r)
         hit:SetAllPoints(r.cells[key])
         hit:SetScript("OnLeave", HideTooltip)
-        hit:SetMouseClickEnabled(false)  -- clicks fall through to the row
+        hit:SetScript("OnMouseUp", PassClick)
         r[key .. "Hit"] = hit
     end
+    -- The Sim column's is the full row height: its two texts move up and down.
+    r.simHit = CreateFrame("Frame", nil, r)
+    r.simHit:SetSize(140, ROW_H)
+    r.simHit:SetPoint("LEFT", r.cells.prio, "RIGHT", 5, 0)
+    r.simHit:SetScript("OnLeave", HideTooltip)
+    r.simHit:SetScript("OnMouseUp", PassClick)
     r:EnableMouse(true)
     r:SetScript("OnMouseUp", OnRowClick)
     r.vote = Button(r, BTN_W, ROW_H - 4, L["Vote"])
@@ -460,9 +471,9 @@ local function SortedCandidates(entry, itemID)
         if not ok or show then
             local prioText, prioColor, _, _, prioOrder = RCPL_Data_GetPlayerPriority(name, itemID, entry.equipLoc, entry.link)
             local response = addon:GetResponse(entry.typeCode or entry.equipLoc, cand.response) or {}
-            local simText, gain = RCPL_Data_SimText(name, itemID, entry.link)
+            local simText, gain, _, others = RCPL_Data_SimText(name, itemID, entry.link, cand.class)
             list[#list + 1] = {
-                simText = simText, gain = gain or -math.huge,
+                simText = simText, gain = gain or -math.huge, others = others,
                 name = name, cand = cand, response = response,
                 prioText = prioText, prioColor = prioColor, prioRank = prioOrder or 999,
             }
@@ -499,6 +510,19 @@ local function DrawRow(r, session, entry, item)
     r.cells.prio:SetTextColor(item.prioColor.r, item.prioColor.g, item.prioColor.b)
 
     r.cells.sim:SetText(item.simText)
+    r.cells.others:SetText(RCPL_Data_OtherSimsText(item.others))
+    -- Two lines with both; either alone sits in the middle of the row.
+    r.cells.sim.y = item.others and 6 or 0
+    r.cells.others.y = item.simText ~= "" and -7 or 0
+    PlaceCells(r.cells)
+    r.simHit:SetScript("OnEnter", function(hit)
+        if not item.others then return end
+        local lines = {}
+        for i, o in ipairs(item.others) do
+            lines[i] = string.format("%s: %.2f%%%s", o.name, o.gain, o.stale and " (out of date)" or "")
+        end
+        Tooltip(hit, "Sims for other specs", lines)
+    end)
 
     local ilvl = tonumber(cand.ilvl)
     r.cells.ilvl:SetText(ilvl and addon.round(ilvl) or "")
