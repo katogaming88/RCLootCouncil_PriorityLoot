@@ -1120,7 +1120,42 @@ function RCPL_Data_SimText(playerName, itemID, itemLink, class)
     return RCPL_Data_GainText(gain, stale), gain, stale, others
 end
 
+-- Whether the raider marked an item Sidegrade (#127), on the drop's track, or
+-- on either when that is not Heroic or Mythic. mine is their NameKey.
+local function MarkedSidegrade(item, track, mine)
+    for _, t in ipairs((track == "H" or track == "M") and { track } or { "H", "M" }) do
+        local _, names = RCPL_Data_Sidegrade(item, t)
+        for _, name in ipairs(names or {}) do
+            if type(name) == "string" and NameKey(name) == mine then return true end
+        end
+        -- A Wishlist team's marks are all in one list. A ranked team's
+        -- <track>_status is only ever about raiders who have a place.
+        local statuses = RCPL_Data_IsWishlist() and type(item) == "table" and item[t .. "_status"]
+        for name, status in pairs(type(statuses) == "table" and statuses or {}) do
+            if status == "ok" and type(name) == "string" and NameKey(name) == mine then return true end
+        end
+    end
+    return false
+end
+
+-- The slots an item belongs to. The export gives none for a Sidegrade, so it
+-- comes from the game, or for a tier token (no equip slot), from where any
+-- raider filed it as BiS.
+local function ItemSlots(itemID)
+    local _, _, _, equipLoc = C_Item.GetItemInfoInstant(itemID)
+    if EQUIP_SLOTS[equipLoc] then return EQUIP_SLOTS[equipLoc] end
+    for _, slots in pairs(RCPL_DB.players) do
+        for key, slot in pairs(type(slots) == "table" and slots or {}) do
+            for _, id in ipairs(type(slot) == "table" and type(slot.bis) == "table" and slot.bis or {}) do
+                if id == itemID and SLOT_LABEL[key] then return PAIRED[key] or { key } end
+            end
+        end
+    end
+    return {}
+end
+
 local function Before(a, b)
+    if (a.sidegrade == nil) ~= (b.sidegrade == nil) then return a.sidegrade == nil end
     if a.gain ~= b.gain then
         if a.gain and b.gain then return a.gain > b.gain end
         return a.gain ~= nil
@@ -1133,10 +1168,13 @@ local function Before(a, b)
 end
 
 -- Every item the raider wants in the dropped item's slot, best first: by sim
--- gain, then by their place on it, then the order they were added. Returns
+-- gain, then by their place on it, then the order they were added. Then their
+-- Sidegrade items for the slot (#127), by sim gain, with no n: they are not
+-- part of the numbered wishes. Returns
 -- { track, slot, rows, dropped }; dropped is the dropped item's row, or nil
 -- when they neither want it nor are ranked on it. A row is { id, n, gain,
--- stale, others, awarded, listed, place }. place is set only up to the limit: a
+-- stale, others, awarded, listed, place, sidegrade }. sidegrade is the team's
+-- name for that mark, or nil. place is set only up to the limit: a
 -- later one never leaves this function. others is RCPL_Data_OtherSims for class.
 function RCPL_Data_SlotWishes(playerName, itemID, equipLoc, itemLink, class)
     if type(RCPL_DB) ~= "table" or type(RCPL_DB.players) ~= "table" or type(playerName) ~= "string" then
@@ -1157,15 +1195,18 @@ function RCPL_Data_SlotWishes(playerName, itemID, equipLoc, itemLink, class)
             if id == itemID then keys = PAIRED[key] or { key } end
         end
     end
-    keys = keys or EQUIP_SLOTS[equipLoc] or {}
-
     local track = CurrentTrack(itemLink)
+    local priority = type(RCPL_DB.priority) == "table" and RCPL_DB.priority or {}
+    local mine = NameKey(playerName)
+    keys = keys or EQUIP_SLOTS[equipLoc]
+        or (MarkedSidegrade(priority[tostring(itemID)], track, mine) and ItemSlots(itemID)) or {}
+
     local rows, seen, dropped = {}, {}, nil
-    local function Add(id, wished)
+    local function Add(id, wished, sidegrade)
         if seen[id] then return end
         local text, _, _, rank = RCPL_Data_GetPlayerPriority(playerName, id, equipLoc, itemLink)
         local awarded = text == "Awarded"
-        if not (wished or rank or awarded) then return end
+        if not (wished or sidegrade or rank or awarded) then return end
         seen[id] = true
         local gain, stale, others
         if track then
@@ -1174,7 +1215,7 @@ function RCPL_Data_SlotWishes(playerName, itemID, equipLoc, itemLink, class)
         end
         local row = {
             id = id, rank = rank, gain = gain, stale = stale, others = others,
-            awarded = awarded, order = #rows + 1,
+            awarded = awarded, order = sidegrade and id or #rows + 1, sidegrade = sidegrade,
         }
         rows[#rows + 1] = row
         if id == itemID then dropped = row end
@@ -1187,10 +1228,20 @@ function RCPL_Data_SlotWishes(playerName, itemID, equipLoc, itemLink, class)
         end
     end
     if not wishedDrop then Add(itemID, false) end
+    for idStr, item in pairs(priority) do
+        local id = tonumber(idStr)
+        if id and MarkedSidegrade(item, track, mine) then
+            local here = id == itemID
+            for _, key in ipairs(ItemSlots(id)) do
+                for _, dropKey in ipairs(keys) do here = here or key == dropKey end
+            end
+            if here then Add(id, false, StatusLabel("ok")) end
+        end
+    end
 
     table.sort(rows, Before)
     for n, row in ipairs(rows) do
-        row.n = n
+        row.n = not row.sidegrade and n or nil
         row.listed = row.rank ~= nil
         row.place = row.rank and row.rank <= RAIDER_PLACE_LIMIT and row.rank or nil
         row.rank, row.order = nil, nil

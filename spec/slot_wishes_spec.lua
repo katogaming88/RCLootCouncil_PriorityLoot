@@ -130,6 +130,70 @@ describe("wishes in this slot (#65)", function()
         _G.GetSpecializationInfoByID = nil
     end)
 
+    describe("Sidegrade items (#127)", function()
+        local HEAD, TOKEN = "INVTYPE_HEAD", "INVTYPE_NON_EQUIP_IGNORE"
+        local function equip(locs)
+            _G.C_Item.GetItemInfoInstant = function(id) return id, nil, nil, locs[id] end
+        end
+        after_each(function() _G.C_Item.GetItemInfoInstant = nil end)
+
+        it("come after the BiS picks for the slot, by gain, unnumbered, under the team's own name", function()
+            equip({ [100] = HEAD, [102] = HEAD, [103] = HEAD, [104] = "INVTYPE_FEET", [105] = HEAD, [106] = HEAD })
+            local side = function() return { H = {}, H_sidegrade = { ME } } end
+            RCPL_Data_SaveImportedData({
+                players = { [ME] = { helm = { bis = { 100, 101 } } } },
+                priority = {
+                    ["100"] = { H = names(3, 2) }, ["102"] = side(), ["103"] = side(), ["104"] = side(),
+                    ["105"] = { H = {}, H_sidegrade = { "Other-Stormrage" } },
+                    ["106"] = { M = {}, M_sidegrade = { ME } },
+                },
+                sims = { H = { gains = { ["102"] = { [ME] = 1 }, ["103"] = { [ME] = 9 } } } },
+                statusLabels = { ok = "Backup" },
+            }, "bridge")
+
+            local w = wishes(100, HEAD)
+            local ids, places = {}, {}
+            for i, row in ipairs(w.rows) do ids[i], places[i] = row.id, tostring(row.n) .. (row.sidegrade or "") end
+            assert.same({ 100, 101, 103, 102 }, ids)
+            assert.same({ "1", "2", "nilBackup", "nilBackup" }, places)
+            assert.equals(2, w.dropped.place)
+            assert.equals(9, w.rows[3].gain)
+            assert.is_nil(w.rows[3].place)
+
+            w = wishes(103, HEAD)
+            assert.equals(103, w.dropped.id)
+            assert.equals("Backup", w.dropped.sidegrade)
+        end)
+
+        it("place a tier token by where any raider wished it", function()
+            equip({ [100] = TOKEN, [101] = HEAD })
+            load({ [ME] = { helm = { bis = { 101 } } }, ["Other-Stormrage"] = { helm = { bis = { 100 } } } },
+                { ["100"] = { H = {}, H_sidegrade = { ME } } })
+
+            assert.equals(2, #wishes(101, HEAD).rows)
+            local w = wishes(100, "")
+            assert.equals("Head", w.slot)
+            assert.same({ 101, 100 }, { w.rows[1].id, w.rows[2].id })
+        end)
+
+        it("are read from a Wishlist team's marks, and one already had says Awarded", function()
+            equip({ [100] = HEAD, [101] = HEAD, [102] = HEAD })
+            load({ [ME] = { helm = { bis = { 100 } } } }, {
+                ["100"] = { H = {}, H_status = { [ME] = "bis" }, H_received = {} },
+                ["101"] = { H = {}, H_status = { [ME] = "ok" }, H_received = {} },
+                ["102"] = { H = {}, H_status = { [ME] = "ok" }, H_received = { ME } },
+            })
+
+            local w = wishes(100, HEAD)
+            assert.equals(3, #w.rows)
+            assert.is_nil(w.rows[1].sidegrade)
+            for i = 2, 3 do
+                assert.equals("Sidegrade", w.rows[i].sidegrade)
+                assert.equals(w.rows[i].id == 102, w.rows[i].awarded)
+            end
+        end)
+    end)
+
     it("shows a gain green and a loss red", function()
         assert.equals("|cff33ff331.50%|r", RCPL_Data_GainText(1.5))
         assert.equals("|cffff5555-1.50%|r", RCPL_Data_GainText(-1.5))
