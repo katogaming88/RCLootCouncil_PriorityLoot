@@ -365,8 +365,36 @@ function RCPL_Data_Team(key)
     return type(key) == "string" and Teams()[key] or nil
 end
 
+-- Calls visit(name) for every raider with a sim gain, their other specs'
+-- included, until it returns true. Returns whether it did.
+local function AnySimName(sims, visit)
+    for _, track in pairs(type(sims) == "table" and sims or {}) do
+        for _, field in ipairs({ "gains", "otherSpecs" }) do
+            local items = type(track) == "table" and track[field]
+            for _, names in pairs(type(items) == "table" and items or {}) do
+                for name in pairs(type(names) == "table" and names or {}) do
+                    if type(name) == "string" and visit(name) then return true end
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- Whether there is any sim gain at all: a team on Council can have nothing
+-- else (#129).
+function RCPL_Data_HasSims(sims)
+    return AnySimName(sims, function() return true end)
+end
+
+-- What an import or a sync held, for its chat line.
+function RCPL_Data_CountText(playerCount, priorityCount)
+    if playerCount == 0 and priorityCount == 0 then return "sim gains only" end
+    return string.format("%d player(s), %d priority item(s)", playerCount, priorityCount)
+end
+
 -- Whether a priority sync is for this player (#105): they are on that team
--- (their "Name-Realm" is a key in players), or they vote or award on it
+-- (their "Name-Realm" is a key in players, or has a sim gain), or they vote or award on it
 -- (loot council or master looter). A one-night fill-in is neither, and keeps
 -- what they had. Realm spelling can differ between the site and the game
 -- ("Area 52" and "Area52", "Azjol-Nerub" and "AzjolNerub"), so spaces,
@@ -382,7 +410,7 @@ function RCPL_Data_SyncIsForMe(payload, myName, onCouncil)
     for name in pairs(payload.players) do
         if type(name) == "string" and NameKey(name) == mine then return true end
     end
-    return false
+    return AnySimName(payload.sims, function(name) return NameKey(name) == mine end)
 end
 
 -- Every saved team as { key, name }, by name.
@@ -422,6 +450,9 @@ end
 -- state -- applying it as a full replace (not a merge) is correct so a
 -- receiving client doesn't keep its own stale leftover entries the sender
 -- no longer has.
+--
+-- Returns the player and priority item counts, then true when it was saved:
+-- an import with only sim gains is saved with both counts at 0 (#129).
 function RCPL_Data_SaveImportedData(decoded, source)
     if type(decoded) ~= "table" or type(decoded.players) ~= "table" then
         print("|cFFFF4444[RCLootCouncil_PriorityLoot]|r Import failed: invalid data structure.")
@@ -433,7 +464,7 @@ function RCPL_Data_SaveImportedData(decoded, source)
 
     -- Nothing usable: refused before any team is made or dropped (#99), so a
     -- rejected import never costs a saved team its data.
-    local usable = false
+    local usable = RCPL_Data_HasSims(decoded.sims)
     for key, slots in pairs(decoded.players) do
         if type(key) == "string" and type(slots) == "table" then usable = true break end
     end
@@ -545,7 +576,7 @@ function RCPL_Data_SaveImportedData(decoded, source)
     entry.lastUsed = RCPL_DB.importedAtEpoch
     StoreShown()
     Prune()
-    return playerCount, priorityCount
+    return playerCount, priorityCount, true
 end
 
 -- Clears the team shown (Kat, 2026-12-22) and shows the most recently used

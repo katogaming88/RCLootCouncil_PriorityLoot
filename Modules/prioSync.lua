@@ -42,6 +42,10 @@ local COMMAND_STATUS_REPL = "prio_status_repl"
 local COMMAND_SHOW_ALL    = "prio_show_all"
 -- Sim gains (#65), their own message for the same reason.
 local COMMAND_SIMS        = "prio_sims"
+-- The data of a team with only sim gains (#129), sims included. Handled as
+-- prio_data is, but an older client, which cannot save it, ignores this one
+-- instead of printing that it synced nothing on every resend.
+local COMMAND_SIMS_ONLY   = "prio_sims_only"
 local ROSTER_DEBOUNCE     = 3   -- seconds
 local STATUS_TIMEOUT      = 10  -- seconds, matches Core.lua's own version-check timeout
 
@@ -116,7 +120,8 @@ end
 --
 -- key picks a saved team's data (#99); without it, the team shown. The team
 -- rides along so a receiver files it under the same team and shows it; an
--- older client ignores the key.
+-- older client ignores the key. A team with nothing but sim gains has them in
+-- the payload too, as payload.sims (#129).
 local function CurrentPayload(key)
     if type(RCPL_DB) ~= "table" then return nil, 0, 0 end
     key = key or RCPL_DB.team
@@ -130,10 +135,23 @@ local function CurrentPayload(key)
     local playerCount, priorityCount = 0, 0
     for _ in pairs(players)  do playerCount  = playerCount  + 1 end
     for _ in pairs(priority) do priorityCount = priorityCount + 1 end
-    if playerCount == 0 and priorityCount == 0 then return nil, 0, 0 end
     local payload = { players = players, priority = priority }
+    if playerCount == 0 and priorityCount == 0 then
+        if not RCPL_Data_HasSims(src.sims) then return nil, 0, 0 end
+        payload.sims = src.sims
+    end
     if key and key ~= RCPL_Data_TeamKey(nil) then payload.team = { id = key, name = src.name } end
     return payload, playerCount, priorityCount
+end
+
+-- Sends the data, then what older clients must not see in it: the sim gains,
+-- and the mark names (#79), which would make a payload that never matches an
+-- older client's copy, so it would re-save it on every resend.
+local function SendPayload(target, payload)
+    if payload.sims then return RCPLSync:Send(target, COMMAND_SIMS_ONLY, payload) end
+    RCPLSync:Send(target, COMMAND_DATA, payload)
+    RCPLSync:Send(target, COMMAND_SIMS, payload.team and payload.team.id or RCPL_DB.team, RCPL_DB.sims or false,
+        RCPL_DB.statusLabels)
 end
 
 -- Public so Modules/importFrame.lua can reuse the exact same leader
@@ -218,12 +236,8 @@ function RCPLSync:Broadcast(reason, silent)
             return
         end
     end
-    self:Send("group", COMMAND_DATA, payload)
+    SendPayload("group", payload)
     self:Send("group", COMMAND_SHOW_ALL, payload.team and payload.team.id or RCPL_DB.team, RCPL_Data_ShowAll())
-    -- The mark names ride here (#79), not in the payload: an older client would
-    -- see a payload that never matches its copy and re-save it on every resend.
-    self:Send("group", COMMAND_SIMS, payload.team and payload.team.id or RCPL_DB.team, RCPL_DB.sims or false,
-        RCPL_DB.statusLabels)
     self.lastSentAt = time()   -- shown on the Priority data page
     Log.debug("Broadcast sent (%s): %d player(s), %d priority item(s)", tostring(reason), playerCount, priorityCount)
     return true
@@ -280,12 +294,10 @@ function RCPLSync:ForcePush(name)
         Log.debug("ForcePush failed to resolve player: %s", tostring(name))
         return
     end
-    self:Send(target, COMMAND_DATA, payload)
-    self:Send(target, COMMAND_SIMS, payload.team and payload.team.id or RCPL_DB.team, RCPL_DB.sims or false,
-        RCPL_DB.statusLabels)
+    SendPayload(target, payload)
     print(string.format(
-        "|cFF00FF00[RCLootCouncil_PriorityLoot]|r Pushed priority data to %s (%d player(s), %d priority item(s)).",
-        name, playerCount, priorityCount
+        "|cFF00FF00[RCLootCouncil_PriorityLoot]|r Pushed priority data to %s (%s).",
+        name, RCPL_Data_CountText(playerCount, priorityCount)
     ))
     Log.debug("Force-pushed prio_data to %s", name)
 end
@@ -492,7 +504,8 @@ local function OnPrioDataReceived(data, sender)
     -- (every roster change) applies it then.
     if not forMe then
         local teamName = type(payload.team) == "table" and payload.team.name or "this team"
-        if not warnedNotForMe[key] then
+        -- With only sims, a raider with none may well be on the team.
+        if not payload.sims and not warnedNotForMe[key] then
             warnedNotForMe[key] = true
             print(string.format(
                 "|cFFFFCC00[RCLootCouncil_PriorityLoot]|r Ignored %s's priority data: you are not on that team.",
@@ -520,14 +533,13 @@ local function OnPrioDataReceived(data, sender)
 
     lastWarnedNotLeaderPayload = nil
     lastWarnedLocalDiffPayload = nil
-    local playerCount, priorityCount = RCPL_Data_SaveImportedData(payload, "sync")
-    priorityCount = priorityCount or 0
+    local playerCount, priorityCount, wasSaved = RCPL_Data_SaveImportedData(payload, "sync")
+    if not wasSaved then return end
     RefreshViews()
     local _, teamName = RCPL_Data_ShownTeam()
     print(string.format(
-        "|cFF00FF00[RCLootCouncil_PriorityLoot]|r %s's priority data synced from %s (%d player(s), %d priority"
-            .. " item(s)).",
-        teamName or "Unknown team", sender, playerCount, priorityCount
+        "|cFF00FF00[RCLootCouncil_PriorityLoot]|r %s's priority data synced from %s (%s).",
+        teamName or "Unknown team", sender, RCPL_Data_CountText(playerCount, priorityCount)
     ))
     Log.debug("Applied prio_data from %s: %d player(s), %d priority item(s)", sender, playerCount, priorityCount)
 end
@@ -629,6 +641,7 @@ function RCPLSync:OnInitialize()
     self.Send = Comms:GetSender(PREFIX)
     Comms:BulkSubscribe(PREFIX, {
         [COMMAND_DATA]        = function(data, sender) OnPrioDataReceived(data, sender) end,
+        [COMMAND_SIMS_ONLY]   = function(data, sender) OnPrioDataReceived(data, sender) end,
         [COMMAND_REQUEST]     = function(data, sender) OnPrioRequestReceived(data, sender) end,
         [COMMAND_STATUS_REQ]  = function(data, sender, command, distri) OnStatusRequestReceived(data, sender, command, distri) end,
         [COMMAND_STATUS_REPL] = function(data, sender) OnStatusReplyReceived(data, sender) end,
