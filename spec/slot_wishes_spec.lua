@@ -118,10 +118,10 @@ describe("wishes in this slot (#65)", function()
         assert.equals(251, RCPL_Data_OtherSims(ME, 100, "H", "DEATHKNIGHT")[2].icon - 9000)
 
         local line = RCPL_Data_OtherSimsText(others)
-        assert.truthy(line:find("|T9062:.-|t |cff8c99ab%-1%.25%%|r  |T9064:.-|t |cff8c99ab9%.00%% old|r"))
+        assert.truthy(line:find("|T9062:.-|t |cff8c99ab%-1%.25%%|r |T9064:.-|t |cff8c99ab9%.00%% old|r"))
         assert.equals("", RCPL_Data_OtherSimsText(nil))
         -- No known class: the spec's name in place of its icon.
-        assert.truthy(RCPL_Data_OtherSimsText(RCPL_Data_OtherSims(ME, 100, "H")):find("^Arcane "))
+        assert.truthy(RCPL_Data_OtherSimsText(RCPL_Data_OtherSims(ME, 100, "H")):find("^|cff8c99abArcane|r "))
 
         local w = RCPL_Data_SlotWishes(ME, 100, "INVTYPE_HEAD", LINK, "MAGE")
         assert.same({ 101, 100 }, { w.rows[1].id, w.rows[2].id })

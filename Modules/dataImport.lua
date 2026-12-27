@@ -10,7 +10,7 @@
 --       revision    = <number>,   -- bumped by the Sync app on every write
 --       generatedAt = <number>,   -- unix time the export was generated
 --       data        = { players = {...}, priority = {...}, statusLabels = {...}, team = { id, name },
---                       sims = { H = { gains, outOfDate }, M = {...} } },
+--                       sims = { H = { gains, outOfDate, otherSpecs, otherSpecsOutOfDate }, M = {...} } },
 --   }
 -- where data has the same shape /rcpl import takes. At login it is imported
 -- when generatedAt is newer than the last import (RCPL_DB.importedAtEpoch).

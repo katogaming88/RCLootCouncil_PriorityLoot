@@ -1069,10 +1069,10 @@ end
 function RCPL_Data_OtherSimsText(others)
     local parts = {}
     for i, o in ipairs(others or {}) do
-        local mark = o.icon and "|T" .. o.icon .. ":11:11:0:0:64:64:5:59:5:59:150:150:150|t" or o.name
+        local mark = o.icon and "|T" .. o.icon .. ":11:11:0:0:64:64:5:59:5:59:150:150:150|t" or "|cff8c99ab" .. o.name .. "|r"
         parts[i] = string.format("%s |cff8c99ab%.2f%%%s|r", mark, o.gain, o.stale and " old" or "")
     end
-    return table.concat(parts, "  ")
+    return table.concat(parts, " ")
 end
 
 -- A candidate's sim gain for the drop, at its difficulty, as the voting window
