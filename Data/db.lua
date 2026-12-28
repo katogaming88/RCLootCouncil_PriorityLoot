@@ -394,8 +394,23 @@ function RCPL_Data_CountText(playerCount, priorityCount)
     return string.format("%d player(s), %d priority item(s)", playerCount, priorityCount)
 end
 
+-- Calls visit(name) for every raider named in the item lists (ranks, marks,
+-- Sidegrades, who has it), until it returns true. Returns whether it did.
+local function AnyListName(priority, visit)
+    for _, item in pairs(type(priority) == "table" and priority or {}) do
+        for _, list in pairs(type(item) == "table" and item or {}) do
+            for k, v in pairs(type(list) == "table" and list or {}) do
+                local name = type(k) == "string" and k or v  -- marks are by name, the rest are lists
+                if type(name) == "string" and visit(name) then return true end
+            end
+        end
+    end
+    return false
+end
+
 -- Whether a priority sync is for this player (#105): they are on that team
--- (their "Name-Realm" is a key in players, or has a sim gain), or they vote or award on it
+-- (their "Name-Realm" is a key in players, is in an item's lists (#135), or
+-- has a sim gain), or they vote or award on it
 -- (loot council or master looter). A one-night fill-in is neither, and keeps
 -- what they had. Realm spelling can differ between the site and the game
 -- ("Area 52" and "Area52", "Azjol-Nerub" and "AzjolNerub"), so spaces,
@@ -411,7 +426,8 @@ function RCPL_Data_SyncIsForMe(payload, myName, onCouncil)
     for name in pairs(payload.players) do
         if type(name) == "string" and NameKey(name) == mine then return true end
     end
-    return AnySimName(payload.sims, function(name) return NameKey(name) == mine end)
+    local function IsMine(name) return NameKey(name) == mine end
+    return AnyListName(payload.priority, IsMine) or AnySimName(payload.sims, IsMine)
 end
 
 -- Every saved team as { key, name }, by name.
@@ -443,7 +459,7 @@ end
 -- re-importing just one track later) accumulates into one complete
 -- dataset rather than each import discarding the other's data. The track an
 -- import carries is replaced whole, so items gone from the export go here too
--- (#133). `/rcpl reset` (RCPL_Data_ResetData) remains the explicit way to
+-- (#133), and so are everyone's BiS picks, which both halves carry (#135). `/rcpl reset` (RCPL_Data_ResetData) remains the explicit way to
 -- start fresh.
 --
 -- A "sync" payload (or a "bridge" one, from the Sync app's data addon, which
@@ -516,10 +532,13 @@ function RCPL_Data_SaveImportedData(decoded, source)
         RCPL_DB.statusLabels = decoded.statusLabels
     end
 
-    -- A player's BiS picks aren't track-specific, so a plain per-player
-    -- overwrite is correct regardless of source -- there's nothing to merge
-    -- within one player's slot table the way there is for priority's H/M
-    -- track keys below.
+    -- A player's BiS picks aren't track-specific: every export carries
+    -- everyone's, whichever track it is for, and leaves out a raider with
+    -- none. So a raider missing from a paste loses their old picks (#135), all
+    -- of them when the paste has no picks at all. They stay listed, with no
+    -- picks: the group sync reads this list for who is on the team, and
+    -- without them would not reach the raider to clear their own copy.
+    for playerKey in pairs(RCPL_DB.players) do RCPL_DB.players[playerKey] = {} end
     local playerCount = 0
     for playerKey, slots in pairs(decoded.players) do
         if type(playerKey) == "string" and type(slots) == "table" then
