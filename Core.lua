@@ -48,18 +48,6 @@ function RCPLAddon:GetVersion()
     return RCPL_VERSION
 end
 
--- Returns true when other is a strictly higher semver than current.
-local function IsNewer(current, other)
-    local c1, c2, c3 = current:match("(%d+)%.(%d+)%.(%d+)")
-    local o1, o2, o3 = other:match("(%d+)%.(%d+)%.(%d+)")
-    if not (c1 and o1) then return false end
-    c1, c2, c3 = tonumber(c1), tonumber(c2), tonumber(c3)
-    o1, o2, o3 = tonumber(o1), tonumber(o2), tonumber(o3)
-    if o1 ~= c1 then return o1 > c1 end
-    if o2 ~= c2 then return o2 > c2 end
-    return o3 > c3
-end
-
 -- Returns "Name" for same-realm units, "Name-Realm" for cross-realm.
 local function GetUnitFullName(unit)
     local name, realm = UnitName(unit)
@@ -146,7 +134,7 @@ function RCPLAddon:OnVersionReceived(prefix, message, distribution, sender)
         Log.debug("Whispered version reply to %s", tostring(sender))
     end
     if versionWarned then return end
-    if IsNewer(RCPL_VERSION, message) then
+    if RCPL_CompareVersions(RCPL_VERSION, message) == -1 then
         versionWarned = true
         Log.debug("Newer version detected from %s: %s (you have %s)",
             tostring(sender), tostring(message), RCPL_VERSION)
