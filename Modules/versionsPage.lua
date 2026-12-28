@@ -18,17 +18,25 @@ local redraw          -- set by the page
 
 local function Changed() if redraw then redraw() end end
 
--- True when other is a strictly higher x.y.z than current (the same
--- comparison Core.lua's IsNewer makes).
-local function IsNewerVersion(current, other)
-    local c1, c2, c3 = current:match("(%d+)%.(%d+)%.(%d+)")
-    local o1, o2, o3 = other:match("(%d+)%.(%d+)%.(%d+)")
-    if not (c1 and o1) then return false end
-    c1, c2, c3 = tonumber(c1), tonumber(c2), tonumber(c3)
-    o1, o2, o3 = tonumber(o1), tonumber(o2), tonumber(o3)
-    if o1 ~= c1 then return o1 > c1 end
-    if o2 ~= c2 then return o2 > c2 end
-    return o3 > c3
+-- { x, y, z, beta } or nil when there is no x.y.z in it. A finished release
+-- counts as a higher beta than any of its own.
+local function Parts(version)
+    local x, y, z, rest = version:match("(%d+)%.(%d+)%.(%d+)(.*)")
+    if not x then return nil end
+    local beta = rest:sub(1, 1) == "-" and (tonumber(rest:match("%d+")) or 0) or math.huge
+    return { tonumber(x), tonumber(y), tonumber(z), beta }
+end
+
+-- -1 when a is older than b, 0 when they are the same release, 1 when a is
+-- newer; nil when either has no version number. A leading "v" is ignored.
+-- Core.lua's login message uses it too.
+function RCPL_CompareVersions(a, b)
+    local pa, pb = Parts(a), Parts(b)
+    if not (pa and pb) then return nil end
+    for i = 1, 4 do
+        if pa[i] ~= pb[i] then return pa[i] < pb[i] and -1 or 1 end
+    end
+    return 0
 end
 
 -- One entry per person for the page: { name, version, word, tone, class } where tone
@@ -39,15 +47,16 @@ function RCPL_VersionCheck_Rows()
     for _, name in ipairs(rowOrder) do
         local e = rowData[name]
         local word, tone
+        local cmp = mine and e.version and RCPL_CompareVersions(mine, e.version)
         if e.isSelf then
             word, tone = "you", "muted"
         elseif e.missing then
             word, tone = "no addon found", "bad"
         elseif not e.version then
             word, tone = "waiting...", "muted"
-        elseif not mine or e.version == mine then
+        elseif not mine or e.version == mine or cmp == 0 then
             word, tone = "up to date", "good"
-        elseif IsNewerVersion(mine, e.version) then
+        elseif cmp == -1 then
             word, tone = "newer than yours", "warn"
         else
             word, tone = "older", "warn"

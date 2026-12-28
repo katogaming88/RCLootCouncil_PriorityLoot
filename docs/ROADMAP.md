@@ -88,7 +88,6 @@ Branch: `chore/core-spec-coverage` · Version: patch
 - Add `spec/core_spec.lua` plus shared mock helpers for `AceAddon-3.0` (`NewModule`, `SetEnabledState`), `AceComm-3.0` (`RegisterComm`, `SendCommMessage` capture), `AceTimer-3.0` (`ScheduleTimer` synchronous-fire), and the WoW globals already mocked elsewhere (`UnitName`, `IsInGuild`, `IsInRaid`, `IsInGroup`).
 - Cover the warning gate: a single newer-version WHISPER fires the orange print exactly once per session; subsequent newer-version messages are silent.
 - Cover the reply gate: a GUILD broadcast triggers exactly one WHISPER reply to the sender; a WHISPER reply does not bounce another WHISPER back.
-- Cover `IsNewer` semver comparison directly (already a pure function, easy to spec).
 - Cover the `/rcpl version` REQUEST/response cycle and the `PrintVersionCheckResults` colour buckets.
 
 **Acceptance:** `spec/core_spec.lua` exists with at least the five scenarios above. `bash scripts/run_tests.sh` passes locally and in CI.
