@@ -215,10 +215,12 @@ function RCPLAddon:StartVersionCheck(scope)
 
     if channel == "GUILD" then
         for i = 1, GetNumGuildMembers() do
-            local name, _, _, _, _, _, _, _, online = GetGuildRosterInfo(i)
-            local bareName = name and (name:match("^([^%-]+)") or name)
-            if name and online and name ~= myName and bareName ~= myName and RCPL_VersionCheck_SeedWaiting then
-                RCPL_VersionCheck_SeedWaiting(name)
+            local name, _, _, _, _, _, _, _, online, _, class = GetGuildRosterInfo(i)
+            -- The roster always adds the realm; replies leave it off for your
+            -- own realm. Match them, or one person gets two rows.
+            name = name and Ambiguate(name, "none")
+            if name and online and name ~= myName and RCPL_VersionCheck_SeedWaiting then
+                RCPL_VersionCheck_SeedWaiting(name, class)
             end
         end
     else

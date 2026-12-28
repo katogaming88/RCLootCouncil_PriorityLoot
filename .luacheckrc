@@ -59,7 +59,7 @@ read_globals = {
     "Mixin", "CreateFromMixins",
     "StaticPopup_Show", "C_UI", "ReloadUI",
     "C_AddOns", "IsAddOnLoaded", "GetAddOnMetadata",
-    "GetNumGuildMembers", "GetGuildRosterInfo",
+    "GetNumGuildMembers", "GetGuildRosterInfo", "Ambiguate",
     "C_WeeklyRewards", "GetSpecialization", "GetSpecializationInfo", "GetSpecializationInfoByID", "CONFIRMATION_PROMPT_BONUS_ROLL", "C_CurrencyInfo", "C_ItemUpgrade", "C_DateAndTime", "C_Item", "hooksecurefunc", "GetNormalizedRealmName",
     "IsAltKeyDown", "RAID_CLASS_COLORS", "MenuUtil", "GameFontHighlightSmall", "IsModifiedClick", "HandleModifiedItemClick",
 }
