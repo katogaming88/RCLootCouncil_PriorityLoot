@@ -459,8 +459,8 @@ end
 -- re-importing just one track later) accumulates into one complete
 -- dataset rather than each import discarding the other's data. The track an
 -- import carries is replaced whole, so items gone from the export go here too
--- (#133), and so are everyone's BiS picks, which both halves carry (#135). `/rcpl reset` (RCPL_Data_ResetData) remains the explicit way to
--- start fresh.
+-- (#133), and so are everyone's BiS picks, which both halves carry (#135).
+-- `/rcpl reset` (RCPL_Data_ResetData) remains the explicit way to start fresh.
 --
 -- A "sync" payload (or a "bridge" one, from the Sync app's data addon, which
 -- is the whole export) is different: Broadcast() (Modules/prioSync.lua) always

@@ -49,6 +49,7 @@ describe("RCPL_Data_SyncIsForMe", function()
             { H = { "Zap-Area 52" } },
             { H = {}, H_sidegrade = { "Zap-Area 52" } },
             { M = {}, M_status = { ["Zap-Area 52"] = "ok" } },
+            { M = {}, M_status = {}, M_received = { "Zap-Area 52" } },
         }
         for _, item in ipairs(lists) do
             local payload = { players = {}, priority = { ["100"] = item } }
