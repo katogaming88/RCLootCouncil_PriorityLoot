@@ -85,9 +85,67 @@ describe("RCPL_Data_SaveImportedData", function()
         RCPL_Data_SaveImportedData({
             players = { ["NewPlayer-Realm"] = { helm = { bis = { 1 } } } },
         }, "local")
-        assert.is_table(_G.RCPL_DB.players["ExistingPlayer-Realm"])
         assert.same({ H = { "ExistingPlayer-Realm" } }, _G.RCPL_DB.priority["99"])
         assert.is_table(_G.RCPL_DB.players["NewPlayer-Realm"])
+    end)
+
+    -- Both halves of the export carry everyone's BiS picks, and leave out a
+    -- raider with none (#135).
+    describe("a paste replaces everyone's BiS picks", function()
+        local LISTS = { ["100"] = { H = { "Alice-Realm" }, H_status = {} } }
+
+        before_each(function()
+            -- Another team first, then two raiders with picks on this one.
+            RCPL_Data_SaveImportedData({
+                team = { id = 2, name = "Hellfire" },
+                players = { ["Bob-Realm"] = { helm = { bis = { 7 } } } },
+            }, "local")
+            RCPL_Data_SaveImportedData({
+                team = { id = 1, name = "Phoenix" },
+                players = {
+                    ["Alice-Realm"] = { helm = { bis = { 1 } }, neck = { bis = { 2 } } },
+                    ["Bob-Realm"] = { helm = { bis = { 1 } } },
+                },
+                priority = LISTS,
+                sims = { H = { gains = { ["100"] = { ["Bob-Realm"] = 1.5 } } } },
+            }, "local")
+            _G.RCPL_DB.awarded["1"] = { "Bob-Realm" }
+        end)
+
+        it("so a raider missing from it loses theirs, and stays on the team's list", function()
+            local count = RCPL_Data_SaveImportedData({
+                team = { id = 1, name = "Phoenix" },
+                players = { ["Alice-Realm"] = { helm = { bis = { 3 } } } },
+                priority = LISTS,
+            }, "local")
+            assert.equals(1, count)
+            assert.same({
+                ["Alice-Realm"] = { helm = { bis = { 3 } } },
+                ["Bob-Realm"] = {},
+            }, _G.RCPL_DB.players)
+            assert.is_true(RCPL_Data_SyncIsForMe({ players = _G.RCPL_DB.players }, "Bob-Realm", false))
+        end)
+
+        it("and leaves the other team, awards and sim gains alone", function()
+            RCPL_Data_SaveImportedData({
+                team = { id = 1, name = "Phoenix" }, players = {}, priority = LISTS,
+            }, "local")
+            assert.same({ helm = { bis = { 7 } } }, RCPL_Data_Team("2").players["Bob-Realm"])
+            assert.same({ "Bob-Realm" }, _G.RCPL_DB.awarded["1"])
+            assert.equals(1.5, _G.RCPL_DB.sims.H.gains["100"]["Bob-Realm"])
+        end)
+
+        it("so one with no picks at all clears everyone's", function()
+            RCPL_Data_SaveImportedData({
+                team = { id = 1, name = "Phoenix" }, players = {}, priority = LISTS,
+            }, "local")
+            assert.same({ ["Alice-Realm"] = {}, ["Bob-Realm"] = {} }, _G.RCPL_DB.players)
+        end)
+
+        it("but an empty paste is refused and changes nothing", function()
+            RCPL_Data_SaveImportedData({ team = { id = 1, name = "Phoenix" }, players = {}, priority = {} }, "local")
+            assert.same({ helm = { bis = { 1 } } }, _G.RCPL_DB.players["Bob-Realm"])
+        end)
     end)
 
     it("merges an item's other-track key instead of replacing the whole entry (Hero then Myth)", function()

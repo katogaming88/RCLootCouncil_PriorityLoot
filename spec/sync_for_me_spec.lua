@@ -44,6 +44,20 @@ describe("RCPL_Data_SyncIsForMe", function()
         assert.is_true(RCPL_Data_SyncIsForMe(PAYLOAD, "Bob-AzjolNerub", false))
     end)
 
+    it("applies for a raider with no BiS picks who is in an item's lists (#135)", function()
+        local lists = {
+            { H = { "Zap-Area 52" } },
+            { H = {}, H_sidegrade = { "Zap-Area 52" } },
+            { M = {}, M_status = { ["Zap-Area 52"] = "ok" } },
+            { M = {}, M_status = {}, M_received = { "Zap-Area 52" } },
+        }
+        for _, item in ipairs(lists) do
+            local payload = { players = {}, priority = { ["100"] = item } }
+            assert.is_true(RCPL_Data_SyncIsForMe(payload, "Zap-Area52", false))
+            assert.is_false(RCPL_Data_SyncIsForMe(payload, "Helper-Stormrage", false))
+        end
+    end)
+
     it("ignores a payload with no players", function()
         assert.is_false(RCPL_Data_SyncIsForMe({ priority = {} }, "Katorri-Stormrage", false))
     end)
